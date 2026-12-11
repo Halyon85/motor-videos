@@ -1,0 +1,116 @@
+      <!-- Escena a medida «matriz» (10/12/2026): matriz 2×2 dibujada a mano sobre papel crema.
+           Eje horizontal: ¿se deshace? (izq. «se deshace» → der. «no se deshace»).
+           Eje vertical: ¿cuánto cuesta equivocarse? (abajo «barato» → arriba «caro»).
+           Pasos: 0 se dibujan los ejes · 1 se rotula el horizontal (flecha de deshacer) · 2 se rotula el vertical
+           (monedas) · 3 se pinta «barato + se deshace» y el robot camina solo por ahí · 4 se pintan los otros tres
+           en violeta: el robot deja una hoja y la persona (punto violeta) pone el tilde.
+           CFG.etiquetas (opcional) cambia los textos: {izq, der, abajo, arriba, sola, persona}. -->
+      <svg id="mz" viewBox="0 0 1920 1080" width="1920" height="1080" style="position:absolute;inset:0;z-index:1;font-family:Jakarta,sans-serif">
+        <defs>
+          <filter id="mz-mano" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="4" />
+            <feDisplacementMap in="SourceGraphic" scale="5" />
+          </filter>
+          <pattern id="mz-rayado" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+            <rect width="22" height="22" fill="#e9e0cf" />
+            <line x1="0" y1="0" x2="0" y2="22" stroke="#141414" stroke-opacity=".16" stroke-width="5" />
+          </pattern>
+        </defs>
+        <g id="mz-cuad">
+          <rect id="q-bl" x="1000" y="560" width="400" height="300" rx="10" fill="url(#mz-rayado)" opacity="0" />
+          <rect id="q-br" x="1400" y="560" width="400" height="300" rx="10" fill="#9B5CFF" opacity="0" />
+          <rect id="q-tl" x="1000" y="260" width="400" height="300" rx="10" fill="#9B5CFF" opacity="0" />
+          <rect id="q-tr" x="1400" y="260" width="400" height="300" rx="10" fill="#9B5CFF" opacity="0" />
+        </g>
+        <g filter="url(#mz-mano)" fill="none" stroke="#141414" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+          <path id="ax-h" d="M 960 862 C 1200 858, 1520 866, 1840 860" />
+          <path id="ax-h2" d="M 1812 842 L 1842 860 L 1812 878" />
+          <path id="ax-v" d="M 1000 900 C 996 700, 1004 420, 998 220" />
+          <path id="ax-v2" d="M 980 248 L 998 218 L 1018 248" />
+          <path id="div-v" d="M 1400 860 C 1402 700, 1398 420, 1400 262" stroke-width="3" stroke-dasharray="14 12" />
+          <path id="div-h" d="M 1000 560 C 1200 562, 1600 558, 1840 560" stroke-width="3" stroke-dasharray="14 12" />
+        </g>
+        <g id="lbl-h" opacity="0" font-weight="800" font-size="34" fill="#141414">
+          <text x="1200" y="930" text-anchor="middle" id="t-izq">se deshace</text>
+          <text x="1600" y="930" text-anchor="middle" id="t-der" fill="#e1192d">no se deshace</text>
+          <g transform="translate(1370,905)" stroke="#141414" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 4 22 A 20 20 0 1 0 14 6" /><path d="M 2 0 L 4 22 L 24 18" />
+          </g>
+        </g>
+        <g id="lbl-v" opacity="0" font-weight="800" font-size="34" fill="#141414">
+          <text x="960" y="720" text-anchor="end" id="t-abajo">barato</text>
+          <text x="960" y="420" text-anchor="end" id="t-arriba" fill="#e1192d">caro</text>
+          <g transform="translate(880,520)" fill="#d9a441" stroke="#141414" stroke-width="3">
+            <ellipse cx="30" cy="40" rx="30" ry="10" /><ellipse cx="30" cy="30" rx="30" ry="10" /><ellipse cx="30" cy="20" rx="30" ry="10" />
+          </g>
+        </g>
+        <text id="t-sola" x="1200" y="610" text-anchor="middle" font-weight="800" font-size="36" fill="#141414" opacity="0">la IA sola</text>
+        <text id="t-persona" x="1600" y="310" text-anchor="middle" font-weight="800" font-size="36" fill="#ffffff" opacity="0">una persona aprueba</text>
+        <!-- Robot (la IA) -->
+        <g id="robot" opacity="0">
+          <ellipse cx="0" cy="60" rx="34" ry="8" fill="#141414" opacity=".15" />
+          <rect x="-24" y="2" width="48" height="52" rx="22" fill="#ffffff" stroke="#141414" stroke-width="3" />
+          <circle cx="0" cy="-20" r="28" fill="#ffffff" stroke="#141414" stroke-width="3" />
+          <ellipse cx="0" cy="-18" rx="19" ry="15" fill="#15171c" />
+          <circle class="ojo" cx="-7" cy="-19" r="4" fill="#5ce1ff" /><circle class="ojo" cx="7" cy="-19" r="4" fill="#5ce1ff" />
+          <g id="hoja" opacity="0" transform="translate(30,0)">
+            <rect x="0" y="-6" width="40" height="52" rx="3" fill="#fff" stroke="#141414" stroke-width="3" />
+            <line x1="8" y1="6" x2="32" y2="6" stroke="#141414" stroke-width="3" /><line x1="8" y1="16" x2="28" y2="16" stroke="#141414" stroke-width="3" />
+          </g>
+        </g>
+        <!-- Hoja que queda en el cuadrante y el tilde de la persona -->
+        <g id="hoja2" opacity="0" transform="translate(1580,420)">
+          <rect x="0" y="0" width="64" height="84" rx="4" fill="#fff" stroke="#141414" stroke-width="3" />
+          <line x1="12" y1="18" x2="52" y2="18" stroke="#141414" stroke-width="3" /><line x1="12" y1="32" x2="46" y2="32" stroke="#141414" stroke-width="3" />
+          <path id="tilde" d="M 14 58 L 28 72 L 56 40" fill="none" stroke="#141414" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+        <g id="orbe" opacity="0">
+          <circle r="44" fill="#9B5CFF" opacity=".25" /><circle r="22" fill="#9B5CFF" />
+        </g>
+      </svg>
+      <script>
+        (function () {
+          const $ = (id) => document.getElementById(id);
+          const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+          const eo = (x) => 1 - Math.pow(1 - cl(x), 3);
+          const trazo = (el, k) => { const L = el.getTotalLength(); el.style.strokeDasharray = el.id.startsWith("div") ? "14 12" : `${L} ${L}`; if (!el.id.startsWith("div")) el.style.strokeDashoffset = (L * (1 - k)).toFixed(1); else el.style.opacity = k.toFixed(3); };
+          let listo = false;
+          window.dibujarEscena = function (t, CFG) {
+            if (!listo) {
+              const e = CFG.etiquetas || {};
+              for (const [k, id] of [["izq", "t-izq"], ["der", "t-der"], ["abajo", "t-abajo"], ["arriba", "t-arriba"], ["sola", "t-sola"], ["persona", "t-persona"]]) if (e[k]) $(id).textContent = e[k];
+              listo = true;
+            }
+            const p = Number(CFG.paso || 0);
+            const kEjes = p === 0 ? eo((t - 0.05) / 0.75) : 1;
+            trazo($("ax-h"), kEjes); trazo($("ax-v"), kEjes);
+            trazo($("ax-h2"), p === 0 ? eo((t - 0.7) / 0.2) : 1); trazo($("ax-v2"), p === 0 ? eo((t - 0.7) / 0.2) : 1);
+            trazo($("div-v"), p === 0 ? eo((t - 0.8) / 0.3) : 1); trazo($("div-h"), p === 0 ? eo((t - 0.8) / 0.3) : 1);
+            $("lbl-h").setAttribute("opacity", (p === 1 ? eo((t - 0.15) / 0.35) : p > 1 ? 1 : 0).toFixed(3));
+            $("lbl-v").setAttribute("opacity", (p === 2 ? eo((t - 0.15) / 0.35) : p > 2 ? 1 : 0).toFixed(3));
+            const kBL = p === 3 ? eo((t - 0.1) / 0.5) : p > 3 ? 1 : 0;
+            $("q-bl").setAttribute("opacity", kBL.toFixed(3));
+            $("t-sola").setAttribute("opacity", kBL.toFixed(3));
+            const kV = p === 4 ? eo((t - 0.1) / 0.6) : 0;
+            ["q-br", "q-tl", "q-tr"].forEach((id, i) => $(id).setAttribute("opacity", (0.78 * eo((t - 0.1 - i * 0.15) / 0.45) * (p === 4 ? 1 : 0)).toFixed(3)));
+            $("t-persona").setAttribute("opacity", kV.toFixed(3));
+            // Robot: paso 3 camina solo por el cuadrante barato; paso 4 lleva la hoja al cuadrante caro.
+            const r = $("robot");
+            let rx = 1100, ry = 760, rop = 0, hop = 0;
+            if (p === 3) { rop = eo((t - 0.3) / 0.3); rx = 1080 + 240 * cl((t - 0.3) / Math.max(1.5, Number(CFG.dur) - 0.6)); ry = 760 - Math.abs(Math.sin(t * 7)) * 10; }
+            if (p === 4) { rop = 1; const k = eo((t - 0.4) / 1.2); rx = 1320 + 180 * k; ry = 760 - 260 * k - Math.abs(Math.sin(t * 7)) * 8 * (1 - k); hop = 1 - cl((t - 1.7) / 0.2); }
+            r.setAttribute("transform", `translate(${rx.toFixed(1)},${ry.toFixed(1)})`);
+            r.setAttribute("opacity", rop.toFixed(3));
+            $("hoja").setAttribute("opacity", hop.toFixed(3));
+            const kH2 = p === 4 ? cl((t - 1.7) / 0.2) : 0;
+            $("hoja2").setAttribute("opacity", kH2.toFixed(3));
+            const til = $("tilde"), L = til.getTotalLength();
+            til.style.strokeDasharray = `${L} ${L}`;
+            til.style.strokeDashoffset = (L * (1 - (p === 4 ? eo((t - 2.6) / 0.4) : 0))).toFixed(1);
+            const o = $("orbe");
+            const ko = p === 4 ? eo((t - 2.0) / 0.5) : 0;
+            o.setAttribute("opacity", ko.toFixed(3));
+            o.setAttribute("transform", `translate(${(1720 - 60 * ko).toFixed(1)},${(330 + 80 * ko + 6 * Math.sin(t * 3)).toFixed(1)})`);
+          };
+        })();
+      </script>

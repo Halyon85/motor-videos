@@ -1,0 +1,53 @@
+{
+  "nombre": "Mi Canal",
+  "acento": "#9B5CFF",
+  "voz": {
+    "gemini_voz": "Charon",
+    "gemini_estilo": "",
+    "registro": "español neutro, de tú"
+  },
+  "tono": {
+    "reglas": [
+      "Frases cortas y concretas",
+      "Cada dato con su fuente"
+    ],
+    "nunca": [
+      "Promesas exageradas"
+    ]
+  },
+  "llamada_a_la_accion": "Suscríbete para más",
+  "enlaces": [
+    "https://tu-sitio.com"
+  ],
+  "personajes": [
+    {
+      "nombre": "Principal",
+      "rol": "principal",
+      "descripcion": "Rasgos, vestuario y estilo de dibujo",
+      "hoja": "biblioteca/personajes/principal.png"
+    }
+  ],
+  "correcciones_transcripcion": [
+    [
+      "\\bmi\\s*canal\\b",
+      "Mi Canal"
+    ]
+  ],
+  "cuentas": {
+    "instagram_usuario": "",
+    "instagram_id": "",
+    "tiktok_usuario": ""
+  },
+  "almacen_temporal": {
+    "r2_bucket": "",
+    "r2_host_publico": "",
+    "cloudflare_cuenta": ""
+  },
+  "llavero": {
+    "cuenta": "",
+    "youtube": "youtube-oauth",
+    "buffer": "buffer-api",
+    "meta_servicio": "meta-api",
+    "meta_cuenta": "meta-api-token"
+  }
+}

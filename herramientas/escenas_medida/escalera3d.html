@@ -1,0 +1,271 @@
+      <!-- Escena a medida «escalera3d» (10/12/2026): los cinco escalones de autonomía de la IA, de papel crema,
+           con el robot (la IA) y el punto violeta (la persona).
+           Pasos: 0 suben los escalones (el robot aparece abajo) · 1–4 se enciende ese escalón con su ícono y el
+           robot sube · 5 el quinto se pone rojo, sin persona, y le caen fichas (logos en CFG.imagenes) ·
+           6 al quinto le cae un candado · 7 el 2 y el 3 se encienden violeta y el robot trabaja contento ahí. -->
+      <canvas id="e3d" width="1920" height="1080" style="position:absolute;inset:0;width:1920px;height:1080px;z-index:1"></canvas>
+      <div id="e3d-lbl" style="position:absolute;inset:0;z-index:5;pointer-events:none;font-family:Jakarta,sans-serif"></div>
+      <style>
+        .e3d-ic { position:absolute; width:86px; height:86px; margin:-43px 0 0 -43px; border-radius:50%; background:#141414;
+                  display:flex; align-items:center; justify-content:center; opacity:0; box-shadow:0 10px 26px rgba(0,0,0,.25); }
+        .e3d-ic svg { width:52px; height:52px; stroke:#f3eee5; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+        .e3d-ic.vio { background:var(--violeta); }
+        .e3d-ic.rojo { background:var(--acento); }
+        .e3d-num { position:absolute; transform:translate(-50%,-50%); font-weight:800; font-size:46px; color:#141414; opacity:0; }
+      </style>
+      <script type="module">
+        import * as THREE from "./fuentes/three.module.min.js";
+
+        const W = 1920, H = 1080;
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("e3d"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(1);
+        renderer.setSize(W, H, false);
+        renderer.setClearColor(0x000000, 0);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+        scene.add(new THREE.HemisphereLight(0xfffaf2, 0xb8ad9c, 1.7));
+        const sol = new THREE.DirectionalLight(0xffffff, 1.9);
+        sol.position.set(-4, 9, 6);
+        sol.castShadow = true;
+        sol.shadow.mapSize.set(2048, 2048);
+        Object.assign(sol.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 });
+        sol.shadow.radius = 6;
+        scene.add(sol);
+
+        const piso = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.16 }));
+        piso.rotation.x = -Math.PI / 2;
+        piso.receiveShadow = true;
+        scene.add(piso);
+
+        // Textura de papel (fibras) generada en un canvas: determinística.
+        function texturaPapel() {
+          const c = document.createElement("canvas");
+          c.width = c.height = 256;
+          const g = c.getContext("2d");
+          g.fillStyle = "#efe7d9";
+          g.fillRect(0, 0, 256, 256);
+          let s = 7;
+          const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+          for (let i = 0; i < 900; i++) {
+            g.strokeStyle = `rgba(120,100,70,${0.04 + rnd() * 0.06})`;
+            g.lineWidth = 0.6;
+            g.beginPath();
+            const x = rnd() * 256, y = rnd() * 256, a = rnd() * Math.PI, l = 3 + rnd() * 9;
+            g.moveTo(x, y);
+            g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+            g.stroke();
+          }
+          const t = new THREE.CanvasTexture(c);
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          return t;
+        }
+        const papel = texturaPapel();
+
+        const PASO_X = 1.05, ALTO = 0.42, FONDO = 2.3;
+        const X0 = 0.4;
+        const CREMA = new THREE.Color("#efe7d9"), VIO = new THREE.Color("#9B5CFF"), ROJO = new THREE.Color("#e1192d"), AMBAR = new THREE.Color("#f6d98a");
+        const escalones = [];
+        for (let i = 0; i < 5; i++) {
+          const h = ALTO * (i + 1);
+          const mat = new THREE.MeshStandardMaterial({ map: papel, color: 0xffffff, roughness: 0.95, emissive: new THREE.Color(0) });
+          const m = new THREE.Mesh(new THREE.BoxGeometry(PASO_X, h, FONDO), mat);
+          m.geometry.translate(0, h / 2, 0);
+          m.position.set(X0 + i * PASO_X, 0, 0);
+          m.castShadow = m.receiveShadow = true;
+          scene.add(m);
+          escalones.push({ m, h });
+        }
+
+        // Robot: cuerpo redondeado blanco, cara de pantalla oscura con dos ojos cian.
+        const robot = new THREE.Group();
+        const blanco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+        const cuerpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.18, 8, 20), blanco);
+        cuerpo.position.y = 0.3;
+        const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.24, 32, 24), blanco);
+        cabeza.position.y = 0.72;
+        const cara = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24, -0.9, 1.8, 0.95, 1.2), new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.25 }));
+        cara.position.set(0, 0.72, 0.045);
+        const ojoMat = new THREE.MeshBasicMaterial({ color: 0x5ce1ff });
+        const ojos = [-0.075, 0.075].map((x) => {
+          const o = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), ojoMat);
+          o.position.set(x, 0.74, 0.235);
+          robot.add(o);
+          return o;
+        });
+        robot.add(cuerpo, cabeza, cara);
+        robot.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        robot.rotation.y = -0.55;
+        scene.add(robot);
+
+        // La persona: punto violeta que brilla.
+        const orbe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 20), new THREE.MeshBasicMaterial({ color: 0x9B5CFF }));
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 20), new THREE.MeshBasicMaterial({ color: 0x9B5CFF, transparent: true, opacity: 0.2 }));
+        orbe.add(halo);
+        const luzOrbe = new THREE.PointLight(0x9B5CFF, 6, 3.5);
+        orbe.add(luzOrbe);
+        scene.add(orbe);
+
+        // Candado (paso 6)
+        const candado = new THREE.Group();
+        const mCand = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4, metalness: 0.3 });
+        const caja = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.26), mCand);
+        const arco = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.055, 12, 32, Math.PI), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, metalness: 0.8, roughness: 0.3 }));
+        arco.position.y = 0.25;
+        candado.add(caja, arco);
+        candado.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        scene.add(candado);
+
+        // Fichas que caen en el quinto (paso 5): discos con los logos de los casos.
+        const fichas = [];
+        window.prepararEscena = async function (CFG) {
+          const imgs = (CFG.imagenes || []).map((r) => "img/" + r.split("/").pop());
+          const loader = new THREE.TextureLoader();
+          const n = Math.max(5, imgs.length);
+          for (let i = 0; i < Math.min(n, 5); i++) {
+            let tex = null;
+            if (imgs[i]) {
+              tex = await loader.loadAsync(imgs[i]).catch(() => null);
+              if (tex) tex.colorSpace = THREE.SRGBColorSpace;
+            }
+            const lado = new THREE.MeshStandardMaterial({ color: 0xf3eee5, roughness: 0.6 });
+            const tapa = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.6 });
+            const f = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 40), [lado, tapa, lado]);
+            f.castShadow = true;
+            scene.add(f);
+            fichas.push(f);
+          }
+        };
+
+        const ICONOS = {
+          1: '<svg viewBox="0 0 48 48"><path d="M24 6a12 12 0 0 0-7 21.7V33h14v-5.3A12 12 0 0 0 24 6z"/><path d="M18 38h12M20 43h8"/></svg>',
+          2: '<svg viewBox="0 0 48 48"><path d="M13 5h16l8 8v30H13z"/><path d="M29 5v8h8"/><path d="M18 29l5 5 9-11"/></svg>',
+          3: '<svg viewBox="0 0 48 48"><path d="M12 32V22a12 12 0 0 1 24 0v10l3 4H9z"/><path d="M20 40a4 4 0 0 0 8 0"/><path d="M4 12l4-5 5 3"/></svg>',
+          4: '<svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="11"/><path d="M29 29l11 11"/><path d="M15 21h12"/></svg>',
+          5: '<svg viewBox="0 0 48 48"><path d="M24 6L44 40H4z"/><path d="M24 18v11M24 34v1"/></svg>',
+        };
+        const lbl = document.getElementById("e3d-lbl");
+        const icos = [], nums = [];
+        for (let i = 1; i <= 5; i++) {
+          const d = document.createElement("div");
+          d.className = "e3d-ic";
+          d.innerHTML = ICONOS[i];
+          lbl.appendChild(d);
+          icos.push(d);
+          const n = document.createElement("div");
+          n.className = "e3d-num";
+          n.textContent = String(i);
+          lbl.appendChild(n);
+          nums.push(n);
+        }
+        const aPantalla = (v) => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+
+        const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+        const eo = (x) => 1 - Math.pow(1 - cl(x), 3);
+        const eio = (x) => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+        const tope = (i) => new THREE.Vector3(X0 + i * PASO_X, ALTO * (i + 1), 0.25);  // arriba del escalón i (0..4)
+        const pisoAntes = new THREE.Vector3(X0 - 1.0, 0, 0.35);
+
+        function posRobot(desdeI, hastaI, k) {
+          const a = desdeI < 0 ? pisoAntes : tope(desdeI);
+          const b = hastaI < 0 ? pisoAntes : tope(hastaI);
+          const p = a.clone().lerp(b, eio(k));
+          p.y += Math.sin(Math.PI * cl(k)) * 0.45;
+          return p;
+        }
+
+        window.dibujarEscena = function (t, CFG) {
+          const paso = Number(CFG.paso || 0);
+          // Crecimiento de los escalones (solo el paso 0 los hace subir).
+          escalones.forEach((e, i) => {
+            const k = paso === 0 ? eo((t - 0.1 - i * 0.16) / 0.5) : 1;
+            e.m.scale.y = Math.max(0.001, k);
+            e.m.visible = k > 0.002;
+          });
+
+          // Qué escalón se enciende y de qué color.
+          const brillo = [0, 0, 0, 0, 0];
+          const color = [AMBAR, VIO, VIO, VIO, ROJO];
+          const k1 = eo((t - 0.2) / 0.5);
+          if (paso >= 1 && paso <= 4) brillo[paso - 1] = k1;
+          if (paso >= 5 && paso <= 6) brillo[4] = paso === 5 ? k1 : 1;
+          if (paso === 7) { brillo[1] = k1; brillo[2] = k1; brillo[4] = 0.6; }
+          escalones.forEach((e, i) => {
+            const c = color[i];
+            e.m.material.color.copy(new THREE.Color(0xffffff)).lerp(c, brillo[i] * (i === 4 ? 0.85 : 0.55));
+            e.m.material.emissive.copy(c).multiplyScalar(brillo[i] * (i === 4 ? 0.35 : 0.3));
+          });
+
+          // Robot
+          let rp;
+          if (paso === 0) rp = pisoAntes.clone();
+          else if (paso >= 1 && paso <= 4) rp = posRobot(paso - 2, paso - 1, (t - 0.35) / 0.7);
+          else if (paso === 5) rp = posRobot(3, 4, (t - 0.2) / 0.6);
+          else rp = tope(2);
+          if (paso === 7) rp.y += Math.abs(Math.sin(t * 5.0)) * 0.12;
+          robot.position.copy(rp);
+          robot.visible = paso !== 0 || t > 1.0;
+          robot.scale.setScalar(paso === 0 ? eo((t - 1.0) / 0.35) : 1);
+          robot.rotation.z = paso === 7 ? Math.sin(t * 5.0) * 0.06 : 0;
+          const parpadeo = (Math.floor(t * 10) % 31) === 0 ? 0.15 : 1;
+          ojos.forEach((o) => (o.scale.y = parpadeo));
+
+          // Persona (punto violeta)
+          let ov = false, op = new THREE.Vector3();
+          if (paso === 2 || paso === 3) { ov = true; op = tope(paso - 1).add(new THREE.Vector3(0, 0.35, FONDO / 2 + 0.1)); }
+          if (paso === 4) { ov = true; op = new THREE.Vector3(X0 + 3 * PASO_X, 0.3, FONDO / 2 + 0.7); }
+          if (paso === 7) { ov = true; op = new THREE.Vector3(X0 + 1.5 * PASO_X, ALTO * 3 + 0.5, FONDO / 2 + 0.15); }
+          orbe.visible = ov;
+          if (ov) {
+            const ke = paso === 2 || paso === 7 ? eo((t - 0.4) / 0.5) : 1;
+            orbe.position.copy(op).add(new THREE.Vector3(0, 0.06 * Math.sin(t * 2.6), 0));
+            orbe.scale.setScalar(Math.max(0.001, ke) * (1 + 0.05 * Math.sin(t * 3.1)));
+          }
+
+          // Fichas (paso 5) y candado (paso 6)
+          fichas.forEach((f, i) => {
+            f.visible = paso === 5;
+            const ti = t - 0.9 - i * 0.32;
+            const base = tope(4).add(new THREE.Vector3((i - 2) * 0.12, 0.04 + i * 0.075, -0.2 + (i % 2) * 0.25));
+            const caida = Math.max(0, -ti);
+            f.position.copy(base).add(new THREE.Vector3(0, Math.min(6, caida * 9), 0));
+            f.rotation.set(0.0 + (ti < 0 ? caida * 3 : 0), i * 0.7, (i - 2) * 0.06);
+          });
+          candado.visible = paso === 6;
+          if (paso === 6) {
+            const k = eo((t - 0.35) / 0.45);
+            const rebote = Math.max(0, Math.sin((t - 0.8) * 14) * Math.exp(-(t - 0.8) * 6)) * (t > 0.8 ? 0.12 : 0);
+            candado.position.copy(tope(4)).add(new THREE.Vector3(0, 0.25 + (1 - k) * 4 + rebote, 0.1));
+            candado.rotation.set(0, -0.35, (1 - k) * 0.6);
+          }
+
+          // Cámara: diagonal, la escalera queda en los dos tercios derechos.
+          const sube = paso === 0 ? eio(t / Math.max(1.2, Number(CFG.dur) + Number(CFG.desde || 0))) : 1;
+          camera.position.set(-2.6 + 0.3 * Math.sin(t * 0.25), 1.6 + 2.2 * sube, 9.2 - 0.4 * sube);
+          camera.lookAt(new THREE.Vector3(0.9, 0.95 + 0.25 * sube, 0));
+
+          // Íconos y números sobre los escalones
+          for (let i = 0; i < 5; i++) {
+            const visto = (paso >= 1 && paso <= 4 && i < paso) || paso === 5 && i <= 4 || paso >= 6;
+            const activo = (paso >= 1 && paso <= 4 && i === paso - 1) || (paso === 5 && i === 4) || (paso === 7 && (i === 1 || i === 2));
+            const [x, y] = aPantalla(tope(i).add(new THREE.Vector3(0, 1.05, -0.35)));
+            icos[i].style.left = x.toFixed(1) + "px";
+            icos[i].style.top = y.toFixed(1) + "px";
+            icos[i].className = "e3d-ic" + (activo ? (i === 4 ? " rojo" : i >= 1 ? " vio" : "") : "");
+            const op1 = activo ? eo((t - 0.25) / 0.35) : visto ? 0.55 : 0;
+            icos[i].style.opacity = (paso === 6 && i !== 4 ? 0.35 : op1).toFixed(3);
+            icos[i].style.transform = `scale(${activo ? 0.7 + 0.3 * eo((t - 0.25) / 0.35) : 0.78})`;
+            const [nx, ny] = aPantalla(new THREE.Vector3(X0 + i * PASO_X, ALTO * (i + 1) * 0.5, FONDO / 2 + 0.02));
+            nums[i].style.left = nx.toFixed(1) + "px";
+            nums[i].style.top = ny.toFixed(1) + "px";
+            nums[i].style.opacity = (paso === 0 ? eo((t - 0.5 - i * 0.16) / 0.3) : 1).toFixed(3);
+            nums[i].style.color = i === 4 && brillo[4] > 0.3 ? "#fff" : "#141414";
+          }
+
+          renderer.render(scene, camera);
+        };
+      </script>

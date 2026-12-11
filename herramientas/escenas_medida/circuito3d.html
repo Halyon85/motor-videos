@@ -1,0 +1,180 @@
+      <!-- Escena a medida «circuito3d» (10/12/2026): el anillo del proceso con un hueco donde falta la persona.
+           Pasos: 1 aparece con la chispa roja en el hueco · 2 corren los pedidos · 3 el anillo se abre en una línea
+           recta Cliente → IA → Resultado (todo rojo) · 4 por la línea pasa un caso raro y se cae al final ·
+           5 entra la persona (punto violeta) al hueco · 6 el anillo se cierra y se prende violeta · 7 acercamiento
+           a la persona. -->
+      <canvas id="c3d" width="1920" height="1080" style="position:absolute;inset:0;width:1920px;height:1080px;z-index:1"></canvas>
+      <div id="c3d-lbl" style="position:absolute;inset:0;z-index:5;pointer-events:none;font-family:Jakarta,sans-serif"></div>
+      <style>
+        .c3d-et { position:absolute; transform:translate(-50%,-100%); font-weight:800; font-size:34px; padding:8px 20px;
+                  border-radius:999px; background:#f3eee5; color:#141414; white-space:nowrap; opacity:0; }
+        .c3d-et.rojo { background:var(--acento); color:#fff; }
+        /* El anillo y la línea pasan por detrás del texto: sombra oscura para que se lea siempre. */
+        #txt .tit { text-shadow: 0 0 18px #050505, 0 0 36px #050505, 0 0 60px #050505; }
+      </style>
+      <script type="module">
+        import * as THREE from "./fuentes/three.module.min.js";
+
+        const W = 1920, H = 1080;
+        const canvas = document.getElementById("c3d");
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(1);
+        renderer.setSize(W, H, false);
+        renderer.setClearColor(0x000000, 0);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
+        scene.add(new THREE.HemisphereLight(0xfff6ea, 0x1a1414, 1.4));
+        const key = new THREE.DirectionalLight(0xffffff, 1.6);
+        key.position.set(-3, 6, 5);
+        scene.add(key);
+
+        const grupo = new THREE.Group();
+        grupo.position.set(3.45, -0.1, 0);
+        grupo.rotation.x = -1.02;
+        scene.add(grupo);
+
+        const CREMA = new THREE.Color("#e9e1d3"), ROJO = new THREE.Color("#ff2a3d"), VIO = new THREE.Color("#9B5CFF");
+        const matTubo = new THREE.MeshStandardMaterial({ color: CREMA.clone(), roughness: 0.55, metalness: 0.05, emissive: new THREE.Color(0x000000) });
+        let tubo = null;
+
+        const matCubo = new THREE.MeshStandardMaterial({ color: 0xf3eee5, roughness: 0.6, transparent: true });
+        const cubos = [];
+        for (let i = 0; i < 8; i++) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), matCubo.clone());
+          grupo.add(m);
+          cubos.push(m);
+        }
+        const raro = new THREE.Mesh(new THREE.TetrahedronGeometry(0.2), new THREE.MeshStandardMaterial({ color: 0xff2a3d, roughness: 0.5, emissive: 0x551018, transparent: true }));
+        grupo.add(raro);
+
+        const chispa = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff2a3d, transparent: true }));
+        const luzChispa = new THREE.PointLight(0xff2a3d, 0, 3);
+        chispa.add(luzChispa);
+        grupo.add(chispa);
+
+        const orbe = new THREE.Mesh(new THREE.SphereGeometry(0.17, 32, 20), new THREE.MeshBasicMaterial({ color: 0x9B5CFF }));
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.34, 32, 20), new THREE.MeshBasicMaterial({ color: 0x9B5CFF, transparent: true, opacity: 0.22 }));
+        orbe.add(halo);
+        const luzOrbe = new THREE.PointLight(0x9B5CFF, 0, 4);
+        orbe.add(luzOrbe);
+        grupo.add(orbe);
+
+        const R = 2.2, GAP0 = 0.42;
+        const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+        const eo = (x) => 1 - Math.pow(1 - cl(x), 3);
+        const eio = (x) => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+        // Punto del camino: s∈[0,1]; m = 0 anillo con hueco abajo, 1 línea recta; g = medio hueco (rad).
+        function punto(s, m, g) {
+          const a = -Math.PI / 2 + g + s * (2 * Math.PI - 2 * g);
+          const anillo = new THREE.Vector3(R * Math.cos(a), R * Math.sin(a), 0);
+          const linea = new THREE.Vector3(-2.55 + 5.4 * s, 0, 0);
+          return anillo.lerp(linea, m);
+        }
+        function curva(m, g) {
+          const pts = [];
+          for (let i = 0; i <= 120; i++) pts.push(punto(i / 120, m, g));
+          return new THREE.CatmullRomCurve3(pts);
+        }
+
+        const etq = {};
+        for (const [k, txt, rojo] of [["cli", "Cliente", false], ["ia", "IA", true], ["res", "Resultado", false]]) {
+          const d = document.createElement("div");
+          d.className = "c3d-et" + (rojo ? " rojo" : "");
+          d.textContent = txt;
+          document.getElementById("c3d-lbl").appendChild(d);
+          etq[k] = d;
+        }
+        function etiqueta(d, v3, op) {
+          const v = v3.clone();
+          grupo.localToWorld(v);
+          v.project(camera);
+          d.style.left = ((v.x + 1) / 2 * W).toFixed(1) + "px";
+          d.style.top = ((1 - v.y) / 2 * H - 34).toFixed(1) + "px";
+          d.style.opacity = op.toFixed(3);
+        }
+
+        window.dibujarEscena = function (t, CFG) {
+          const p = Number(CFG.paso || 1);
+          // Estado del paso
+          let esc = 1, m = 0, g = GAP0, rojo = 0, vio = 0, conCubos = p >= 2, chis = 1, orbOp = 0, zoom = 0, lbl = 0;
+          if (p === 1) esc = 0.55 + 0.45 * eo(t / 0.9);
+          if (p === 3) { m = eio((t - 0.15) / 1.3); rojo = m; lbl = eo((t - 1.2) / 0.4); }
+          if (p === 4) { m = 1; rojo = 1; lbl = 1; }
+          if (p >= 3 && p <= 4) chis = 0;
+          if (p === 5) { orbOp = 1; chis = 1 - eo((t - 1.0) / 0.4); }
+          if (p >= 6) { orbOp = 1; chis = 0; g = GAP0 * (1 - eio(t / 0.9)); vio = eo(t / 0.9); if (p === 7) { g = 0; vio = 1; } }
+          if (p === 7) zoom = eio(t / Math.max(1.2, Number(CFG.dur) - 0.2));
+
+          grupo.scale.setScalar(esc);
+          grupo.rotation.z = 0.06 * Math.sin(t * 0.35) + (p >= 3 && p <= 4 ? 0 : t * 0.025);
+
+          // Tubo
+          const cur = curva(m, Math.max(g, 0.001));
+          if (tubo) { tubo.geometry.dispose(); grupo.remove(tubo); }
+          tubo = new THREE.Mesh(new THREE.TubeGeometry(cur, 220, 0.085, 18, g < 0.002), matTubo);
+          grupo.add(tubo);
+          matTubo.color.copy(CREMA).lerp(ROJO, rojo * 0.85).lerp(VIO, vio);
+          matTubo.emissive.copy(ROJO).multiplyScalar(rojo * 0.35).lerp(VIO.clone().multiplyScalar(0.55), vio);
+
+          // Pedidos (cubitos)
+          cubos.forEach((c, i) => {
+            const u = ((i / cubos.length) + t * 0.11) % 1;
+            const borde = g < 0.01 ? 1 : cl(Math.min(u, 1 - u) / 0.05);
+            c.visible = conCubos;
+            const pos = cur.getPointAt(u);
+            c.position.copy(pos).add(new THREE.Vector3(0, 0, 0.17));
+            c.rotation.set(t * 0.8 + i, t * 0.6 + i * 0.5, 0);
+            c.material.opacity = borde;
+            c.material.color.set(vio > 0.5 ? 0xe6dcff : 0xf3eee5);
+          });
+
+          // Caso raro (paso 4): recorre la línea y se cae al final.
+          raro.visible = p === 4;
+          if (p === 4) {
+            const u = cl((t - 0.3) / 2.2);
+            const pos = cur.getPointAt(Math.min(u, 0.999));
+            const caida = Math.max(0, t - 2.5);
+            raro.position.copy(pos).add(new THREE.Vector3(caida * 0.6, 0, 0.2 - 4.5 * caida * caida));
+            raro.rotation.set(t * 2, t * 1.4, caida * 4);
+            raro.material.opacity = 1 - cl((caida - 0.5) / 0.4);
+          }
+
+          // Chispa roja en el hueco
+          const hueco = punto(0, 0, 0).add(new THREE.Vector3(0, 0, 0.0));
+          const parp = 0.6 + 0.4 * Math.abs(Math.sin(t * 17.0) * Math.sin(t * 7.3 + 1.1));
+          chispa.position.copy(hueco);
+          chispa.visible = chis > 0.01;
+          chispa.scale.setScalar(0.7 + 0.6 * parp);
+          chispa.material.opacity = chis * parp;
+          luzChispa.intensity = 6 * chis * parp;
+
+          // La persona (punto violeta)
+          orbe.visible = orbOp > 0;
+          if (p === 5) {
+            const k = eio((t - 0.25) / 1.2);
+            orbe.position.copy(hueco).add(new THREE.Vector3(0, -1.2 * (1 - k), 2.6 * (1 - k)));
+          } else orbe.position.copy(hueco);
+          orbe.scale.setScalar(1 + 0.06 * Math.sin(t * 3.2));
+          halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3.2) + 0.1 * vio;
+          luzOrbe.intensity = 5 + 3 * vio;
+
+          // Cámara
+          const base = new THREE.Vector3(-0.6, 0.9, 9.6);
+          const foco = new THREE.Vector3(1.75, -0.2, 0);
+          const orbeW = orbe.position.clone();
+          grupo.localToWorld(orbeW);
+          camera.position.copy(base).lerp(orbeW.clone().add(new THREE.Vector3(-1.2, 0.5, 3.0)), zoom * 0.8);
+          camera.position.x += 0.25 * Math.sin(t * 0.3);
+          camera.lookAt(foco.clone().lerp(orbeW, zoom));
+
+          // Etiquetas de la línea (pasos 3 y 4)
+          etiqueta(etq.cli, punto(0, m, g).add(new THREE.Vector3(0, 0, 0.35)), lbl);
+          etiqueta(etq.ia, punto(0.5, m, g).add(new THREE.Vector3(0, 0, 0.35)), lbl);
+          etiqueta(etq.res, punto(1, m, g).add(new THREE.Vector3(0, 0, 0.35)), lbl);
+
+          renderer.render(scene, camera);
+        };
+      </script>

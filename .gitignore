@@ -1,0 +1,22 @@
+# Claves y configuración personal
+.env
+.env.*
+!.env.ejemplo
+marca.json
+
+# Material pesado: los videos y sus fuentes no viven en el repo
+videos/*
+!videos/LEEME.md
+biblioteca/clips/
+biblioteca/composiciones/
+biblioteca/imagenes/
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# Basura del sistema y de Python
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
