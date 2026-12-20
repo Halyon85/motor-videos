@@ -57,6 +57,7 @@ visual del video. No un objeto suelto de catálogo.
   python3 herramientas/generar_imagen_nb3.py --transparente --aspect 16:9 --size 2K \
     --prompt "<la escena de la frase, estilo del sistema visual y encuadre>" \
     --salida <ep>/composiciones/<NN>-<idea>.png
+  # Así solo cotiza. Con el «sí» del dueño: agregar --si --motivo "qué y por qué". Usa SU clave (GEMINI_API_KEY).
   ```
   (`--capas` por API también queda solo de respaldo con «sí».)
 

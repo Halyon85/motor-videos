@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Ejemplo · kit con presentador 16:9</title>
+<style>html,body,#arte{margin:0;width:100%;height:100%;overflow:hidden;background:#02020b}#arte{position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+@font-face{font-family:"Plus Jakarta Sans";src:url(kit/fuentes/jakarta-400.woff2);font-weight:400}@font-face{font-family:"Plus Jakarta Sans";src:url(kit/fuentes/jakarta-600.woff2);font-weight:600}@font-face{font-family:"Plus Jakarta Sans";src:url(kit/fuentes/jakarta-800.woff2);font-weight:700 900}</style>
+<script type="importmap">{"imports":{"three":"./kit/vendor/three.module.min.js"}}</script>
+</head><body>
+<div id="arte" data-composition-id="arte" data-start="0" data-width="1920" data-height="1080" data-duration="12" data-fps="24">
+<canvas id="camara" width="1920" height="1080" data-layout-allow-overflow="true"></canvas>
+</div>
+<script>window.onerror=(m,p,l)=>window.fail=m+' '+p+':'+l;window.onunhandledrejection=e=>window.fail=String(e.reason?.stack||e.reason)</script>
+<script src="paleta.js"></script>
+<script type="module" src="principal.js"></script>
+</body></html>

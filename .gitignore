@@ -25,3 +25,13 @@ biblioteca/imagenes/
 __pycache__/
 *.pyc
 node_modules/
+
+# Lo que generan las herramientas en cualquier carpeta (no solo en videos/)
+**/privado/
+gastos.jsonl
+herramientas/kit_presentador/ejemplo-*/control/
+herramientas/kit_presentador/ejemplo-*/assets/
+herramientas/kit_presentador/ejemplo-*/paleta.js
+herramientas/kit_presentador/ejemplo-*/kit
+herramientas/kit_presentador/ejemplo-*/cuadros.json
+herramientas/kit_presentador/ejemplo-*/tomas.json

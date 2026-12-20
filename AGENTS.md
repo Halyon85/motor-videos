@@ -17,8 +17,9 @@ La identidad del canal o proyecto del usuario vive en `marca.json` (sin claves);
 3. **Respeta los dos frenos obligatorios**:
    - **Freno 1:** nunca gastar créditos ni llamar APIs pagas sin el «sí» explícito sobre guion + storyboard + costo.
    - **Freno 2:** nunca publicar ni programar sin el «sí» explícito después de que la persona vea el video final.
-4. **Biblioteca primero:** antes de generar un clip o imagen nueva, busca en `biblioteca/` con `python3 herramientas/biblioteca.py buscar`.
-5. **No borres material:** lo que se descarta va a `_archivo/` dentro de la carpeta del episodio.
+4. **Claves y gasto del usuario:** el motor no trae claves ni crédito. Pregunta qué proveedor quiere usar, que cree **su** clave y la guarde con `python3 herramientas/claves.py guardar <servicio>`. Las herramientas pagas solo cotizan sin `--si` y un `--motivo`.
+5. **Biblioteca primero:** antes de generar un clip o imagen nueva, busca en `biblioteca/` con `python3 herramientas/biblioteca.py buscar`.
+6. **No borres material:** lo que se descarta va a `_archivo/` dentro de la carpeta del episodio.
 
 ## Dónde va cada cosa
 
@@ -27,7 +28,9 @@ La identidad del canal o proyecto del usuario vive en `marca.json` (sin claves);
 | `marca.json` | La marca del usuario (se crea con `iniciar.py --configurar`; no se sube) |
 | `.env` | Claves opcionales (copiada desde `.env.ejemplo`; no se sube) |
 | `herramientas/` | El motor completo (`iniciar.py`, `voz_gemini.py`, `compaginar.py`, `mezcla_pro.py`, `producir.py`, etc.) |
-| `.claude/skills/produccion-video/` | La skill completa, sus 8 módulos y `APRENDIZAJES.md` |
+| `herramientas/kit_presentador/` | Kit visual con presentador (estilo Max in the Loop, sin la marca): 3D, consola, letra y render |
+| `herramientas/proveedores/` | Servicios pagos conectados (multi-API). Cada usuario pone su clave y paga lo suyo |
+| `.claude/skills/produccion-video/` | La skill completa, sus 9 módulos y `APRENDIZAJES.md` |
 | `.agents/skills/produccion-video/` | Punto de entrada multi-agente (Codex, Antigravity, Cursor, Gemini CLI) |
 | `biblioteca/` | Catálogo de clips, imágenes, sonidos y prompts reutilizables |
 | `videos/ejemplo-demo/` | Demo de prueba sin API keys (`python3 herramientas/iniciar.py --demo`) |

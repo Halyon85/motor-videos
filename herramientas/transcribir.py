@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -111,7 +112,9 @@ def _transcribir_hyperframes(audio_path: Path, modelo: str, idioma: str) -> list
             "--language", idioma,
             "--json",
         ]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        # El paquete de npm no necesita ninguna clave: corre sin las del usuario a la vista.
+        entorno = {k: v for k, v in os.environ.items() if not re.search(r"(API_KEY|TOKEN|SECRET|OAUTH|PASSWORD)", k, re.I)}
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, env=entorno)
         if r.returncode != 0:
             detalle = (r.stderr or r.stdout or "").strip()[-400:]
             raise RuntimeError(f"hyperframes transcribe falló (exit {r.returncode}): {detalle}")

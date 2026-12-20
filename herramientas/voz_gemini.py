@@ -30,7 +30,9 @@ import wave
 from difflib import SequenceMatcher
 from pathlib import Path
 
+import claves  # noqa: E402
 import config
+import gasto  # noqa: E402
 
 MODELO_DEFECTO = config.VOZ_MODELO
 MODELO_CUSTOM_VOZ = config.VOZ_MODELO
@@ -92,8 +94,8 @@ ESCENAS_FORMATO = {
     "noticia": "Video de actualidad: un hecho real, por qué importa y qué cambia para el espectador.",
     "anuncio": "Presentación breve de producto o proyecto mostrando pruebas reales en pantalla.",
 }
-SERVICIOS_LLAVERO = ("google-ai-studio", "gemini-api", "google-gemini", "gemini")
 ATEMPO_MIN = 0.92
+USD_POR_PALABRA = 0.0002  # estimado alto: ~0,4 s de audio por palabra; el precio real es el de ai.google.dev/pricing
 TOMAS_MAX = 3  # con --verificar, tomas por bloque antes de avisar que quedó mal
 ATEMPO_MAX = 1.22
 
@@ -119,21 +121,8 @@ def _contar_palabras_habladas(texto: str) -> int:
 
 
 def _clave_gemini() -> str:
-    """Lee la API key de Google AI Studio (env GEMINI_API_KEY o Llavero) sin imprimirla jamás."""
-    env_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if env_key:
-        return env_key
-    for servicio in SERVICIOS_LLAVERO:
-        r = subprocess.run(
-            [config.SECURITY, "find-generic-password", "-s", servicio, "-w"],
-            capture_output=True, text=True,
-        )
-        if r.returncode == 0 and r.stdout.strip():
-            return r.stdout.strip()
-    sys.exit(
-        "Falta la clave de Google AI Studio. Creala gratis en aistudio.google.com/apikey y guardala en el Llavero:\n"
-        "  security add-generic-password -a $USER -s google-ai-studio -w  (o definí GEMINI_API_KEY en `.env`)"
-    )
+    """Tu clave de Google AI Studio (GEMINI_API_KEY en el entorno o `.env`, o `claves.py guardar gemini`). Nunca se imprime."""
+    return claves.leer("gemini")
 
 
 def _es_voz_custom(voz: str) -> bool:
@@ -227,22 +216,18 @@ def _llamar_gemini_tts(
         except urllib.error.HTTPError as e:
             detalle = e.read().decode("utf-8", errors="replace")[:400].replace(clave, "***")
             if "API_KEY_INVALID" in detalle:
-                sys.exit(
-                    "La clave encontrada en el Llavero no es una API key válida de Google AI Studio.\n"
-                    "Guardá una clave de aistudio.google.com/apikey con:\n"
-                    "  security add-generic-password -U -a $USER -s google-ai-studio -w"
-                )
+                sys.exit("Tu clave de Google AI Studio no es válida. Creá otra en aistudio.google.com/apikey y guardala con:\n"
+                         "  python3 herramientas/claves.py guardar gemini   (o GEMINI_API_KEY en `.env`)")
             ultimo_error = f"HTTP {e.code}: {detalle}"
-            if e.code in (429, 500, 503) and intento < intentos:
+            # Solo se reintenta lo que el servicio rechazó sin procesar: un 500 o un corte pueden haberse cobrado.
+            if e.code in (429, 503) and intento < intentos:
                 time.sleep(2.5 * intento)
                 continue
             sys.exit(f"Gemini TTS falló ({ultimo_error})")
-        except urllib.error.URLError as e:
+        except (urllib.error.URLError, TimeoutError) as e:
             ultimo_error = str(e).replace(clave, "***")
-            if intento < intentos:
-                time.sleep(2.0)
-                continue
-            sys.exit(f"Error de red llamando a Gemini TTS: {ultimo_error}")
+            sys.exit(f"Error de red llamando a Gemini TTS: {ultimo_error}. No se reintenta solo: el pedido pudo haberse "
+                     "cobrado. Mirá tu panel de Google AI Studio antes de repetir.")
 
     sys.exit(f"Gemini TTS falló tras {intentos} intentos: {ultimo_error}")
 
@@ -468,7 +453,8 @@ def main() -> None:
     )
     ap.add_argument("--sin-aire", action="store_true",
                     help="No agrega el aire entre bloques (por defecto aire_voz.py deja 0,3-0,5 s en cada unión y más al abrir capítulo)")
-    ap.add_argument("--confirmar", action="store_true", help="Ejecuta el llamado a la API de Gemini TTS")
+    ap.add_argument("--confirmar", action="store_true", help="Ejecuta el llamado a la API de Gemini TTS (con tu clave y tu cuenta)")
+    ap.add_argument("--motivo", help="Para qué es esta voz (queda en gastos.jsonl)")
     ap.add_argument("--solo-medir", action="store_true", help="Re-procesa WAV crudos existentes sin volver a llamar a la API")
     args = ap.parse_args()
 
@@ -510,7 +496,16 @@ def main() -> None:
 
     if not args.confirmar and not args.solo_medir:
         print("\nModo vista previa (no llamó a la API). Para generar, corré de nuevo con `--confirmar`.")
-        return
+    if not args.solo_medir:
+        # Estimado orientativo (la voz de Gemini se cobra por audio generado; sin facturación puede ser gratis).
+        llamadas = TOMAS_MAX if args.verificar else 1
+        usd = round(total_palabras * USD_POR_PALABRA * llamadas, 4)
+        if not gasto.autorizar(args.carpeta, "google", f"voz Gemini {args.modelo}, {total_palabras} palabras"
+                               + (f", hasta {llamadas} tomas por bloque" if llamadas > 1 else ""), usd, args.confirmar,
+                               args.motivo or "voz del guion aprobado"):
+            return
+        _clave_gemini()  # sin clave corta acá, antes de anotar nada
+        gasto.anotar(args.carpeta, "google", f"voz Gemini {args.modelo}", usd)
 
     carpeta_audio = args.carpeta / "audio"
     if args.prueba:

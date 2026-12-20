@@ -173,12 +173,16 @@ def diagnosticar() -> int:
 
     env_path = RAIZ / ".env"
     claves_env = _leer_env_claves(env_path)
-    tiene_gemini = bool(os.environ.get("GEMINI_API_KEY") or "GEMINI_API_KEY" in claves_env)
     print(f"  [{'OK' if env_path.is_file() else 'OPC.'}]  .env → {'presente' if env_path.is_file() else 'todavía no creado (opcional para la demo)'}")
-    print(
-        f"  [{'OK' if tiene_gemini else 'OPC.'}]  GEMINI_API_KEY → "
-        f"{'configurada' if tiene_gemini else 'sin configurar (necesaria solo para generar voz IA con Gemini TTS)'}"
-    )
+    # Claves de servicios pagos: son del usuario (su cuenta, su gasto). Solo se dice si están, nunca cuáles son.
+    try:
+        import claves
+        for servicio, (variable, _url, uso) in claves.SERVICIOS.items():
+            esta = bool(os.environ.get(variable) or variable in claves_env or claves.hay(servicio))
+            print(f"  [{'OK' if esta else 'OPC.'}]  {variable} → {'configurada' if esta else 'sin configurar (solo para ' + uso + ', con tu cuenta)'}")
+    except Exception:  # el diagnóstico nunca se corta por esto
+        tiene_gemini = bool(os.environ.get("GEMINI_API_KEY") or "GEMINI_API_KEY" in claves_env)
+        print(f"  [{'OK' if tiene_gemini else 'OPC.'}]  GEMINI_API_KEY → {'configurada' if tiene_gemini else 'sin configurar'}")
 
     if problemas:
         print("\nQué instalar si falta algo:")

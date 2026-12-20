@@ -6,12 +6,14 @@ móviles, SVG editable por capas y ampliación a 4K/8K sin cambiar el diseño. S
 OJO: la API cobra por imagen. Si ya pagás una suscripción que incluye generación (Flow / Gemini web), conviene
 generar ahí; esta herramienta es el respaldo por API, siempre con aprobación antes de gastar.
 
-Lee la API key desde el Llavero de macOS (`google-ai-studio`) o `GOOGLE_AI_STUDIO_API_KEY`.
+Es un servicio de Google: se usa con tu clave (GEMINI_API_KEY o GOOGLE_AI_STUDIO_API_KEY en `.env`, o
+`python3 herramientas/claves.py guardar gemini`) y se cobra en tu cuenta. Sin `--si` solo cotiza: no envía nada.
 Sin dependencias externas (solo stdlib).
 
 Uso:
   python3 herramientas/generar_imagen_nb3.py --prompt "..." --aspect 4:5 \
-    --ref marca/final/logo-original.png --salida posts/2026-12-08-presentacion-feed/01-portada.png
+    --ref marca/logo.png --salida videos/<carpeta>/imagenes/01-portada.png            # cotiza
+  (sumar --si --motivo "..." para generar de verdad; el tope sale de videos/<carpeta>/encargo.json)
 
   Composición con fondo transparente nativo (para la escena `frases`):
   python3 herramientas/generar_imagen_nb3.py --transparente --aspect 16:9 \
@@ -31,25 +33,21 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import claves
 import config
+import gasto
 
 MODELO_DEFAULT = "gemini-nano-banana-3"
 API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+# Estimado por imagen. El precio real es el que publica Google (ai.google.dev/pricing) y puede cambiar.
+USD_POR_IMAGEN = {"1K": 0.04, "2K": 0.08, "4K": 0.16, "8K": 0.32}
 EXT_POR_MIME = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/svg+xml": ".svg"}
 
 
 def _api_key() -> str:
-    env = os.environ.get("GOOGLE_AI_STUDIO_API_KEY", "").strip()
-    if env:
-        return env
-    for flag in ("-a", "-s"):
-        r = subprocess.run(
-            [config.SECURITY, "find-generic-password", flag, "google-ai-studio", "-w"],
-            capture_output=True, text=True, timeout=10,
-        )
-        if r.returncode == 0 and r.stdout.strip():
-            return r.stdout.strip()
-    sys.exit("Falta la clave de Google AI Studio: definí GOOGLE_AI_STUDIO_API_KEY en `.env` o guardala en el Llavero de macOS como 'google-ai-studio'.")
+    """Tu clave de Google AI Studio: GEMINI_API_KEY (o GOOGLE_AI_STUDIO_API_KEY) en el entorno o `.env`, o
+    `python3 herramientas/claves.py guardar gemini`. Nunca se imprime."""
+    return os.environ.get("GOOGLE_AI_STUDIO_API_KEY", "").strip() or claves.leer("gemini")
 
 
 def _cargar_imagen(ruta: Path) -> dict:
@@ -110,9 +108,9 @@ def generar(
         "generationConfig": {"responseModalities": ["IMAGE"], **({"imageConfig": image_cfg} if image_cfg else {})},
     }
     req = urllib.request.Request(
-        f"{API_BASE}/{modelo}:generateContent?key={key}",
+        f"{API_BASE}/{modelo}:generateContent",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
         method="POST",
     )
     try:
@@ -165,8 +163,16 @@ def main() -> None:
     ap.add_argument("--svg", action="store_true", help="SVG editable por capas (task SVG_LAYERING, hasta 2K)")
     ap.add_argument("--ampliar", action="store_true",
                     help="Amplía la imagen de --ref sin cambiar el diseño (task UPSCALE); usar --size 4K u 8K")
+    ap.add_argument("--si", action="store_true", help="Generar de verdad (cobra en tu cuenta de Google)")
+    ap.add_argument("--motivo", help="Qué se buscó en la biblioteca y por qué hace falta una imagen nueva (obligatorio con --si)")
     args = ap.parse_args()
 
+    carpeta = args.salida.resolve().parent  # gasto busca el encargo.json del video desde acá hacia arriba
+    usd = USD_POR_IMAGEN.get(args.size.upper(), 0.32) * (3 if args.capas else 1)
+    if not gasto.autorizar(carpeta, "google", f"imagen {args.size} {args.aspect}", usd, args.si, args.motivo):
+        return
+    _api_key()  # sin clave corta acá, antes de anotar nada
+    gasto.anotar(carpeta, "google", f"imagen {args.salida.name}", usd)  # antes de enviar: lo que entra se cobra
     prompt = args.prompt
     fondo = "TRANSPARENT" if (args.transparente or args.capas) else None
     tarea = "SVG_LAYERING" if args.svg else ("UPSCALE" if args.ampliar else None)

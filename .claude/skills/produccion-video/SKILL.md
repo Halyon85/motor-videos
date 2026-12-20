@@ -61,8 +61,11 @@ Pregunta de forma clara y en un solo mensaje lo que falte definir para **este vi
    - **`tutorial` · Tutorial de pantallas:** paso a paso con capturas reales, código y ventanas animadas (`$0`).
    - **`respuesta` · Respuesta rápida (30 s):** veredicto directo, tipografía gigante y ritmo alto (`$0`).
    - **`marca` · Estilo propio de tu marca:** usa el color de acento de tu `marca.json` con estética editorial limpia.
+   - **Con presentador (estilo Max in the Loop):** escenario 3D, consola con el video comentado y una persona o avatar que conduce. Se arma con el kit `herramientas/kit_presentador/` (ver `referencias/09-presentador.md`). El presentador lo graba la persona o lo genera con su proveedor y su clave.
 4. **Voz:**
    - **Voz IA actuada (Gemini TTS):** requiere `GEMINI_API_KEY` en `.env` (puedes mostrar voces con `python3 herramientas/voz_gemini.py --listar-voces`).
+   - **Voz de Fish Audio:** requiere `FISH_API_KEY` y la voz elegida en `marca.json` → `voz.fish_voz` (`voz_fish.py`).
+   - Cualquier voz con IA la paga la persona con su propia cuenta: dile cuál le conviene y que cree **su** clave. `python3 herramientas/claves.py` muestra cuáles tiene sin mostrarlas.
    - **Voz o cámara real de la persona:** se usa su audio original sin clonar ni distorsionar.
    - **Sin voz (`$0`):** solo tipografía cinética + música/efectos.
 5. **Presupuesto visual:**
@@ -104,6 +107,7 @@ Pregunta de forma clara y en un solo mensaje lo que falte definir para **este vi
 | 6 Montaje | `referencias/06-montaje.md` | `plan-montaje.json` → render con HyperFrames (`frases`, escenas y transiciones) + mezcla limpia |
 | 7 Revisión | `referencias/07-revision.md` | hoja «frase ↔ cuadro» (`revisar.py`), checklist de director y QA técnico (`hoja.py qa`) |
 | 8 Publicar | `referencias/08-publicar.md` | YouTube / Instagram / TikTok (solo con «sí» explícito por pieza y red) |
+| — Con presentador | `referencias/09-presentador.md` | kit visual 3D, `alinear.py`, tomas del presentador con el proveedor elegido y render del kit |
 | 9 Aprender | `APRENDIZAJES.md` | lecciones nuevas y reglas que mejoran los próximos videos |
 
 ---
@@ -114,6 +118,8 @@ Pregunta de forma clara y en un solo mensaje lo que falte definir para **este vi
 - **Freno 2 (antes de publicar):** entregar el MP4 final ya revisado + la hoja `render/revision/index.html`. **Sin el «sí» del dueño no se sube ni programa nada.**
 - **Tope explícito:** el presupuesto acordado en `encargo.json` no se supera nunca sin volver a preguntar. Presupuesta siempre con el precio real que muestre el generador antes de enviar.
 - **Suscripción antes que API:** si el plan del usuario incluye imágenes o clips sin cargo por unidad, úsalo primero. `generar_imagen_nb3.py` cobra por imagen y es solo respaldo con «sí» explícito.
+- **Las claves y el gasto son de la persona.** El motor no trae claves ni crédito. Cada herramienta paga (`voz_fish.py --confirmar`, `presentador.py`, `clip.py`, `generar_imagen_nb3.py`) solo cotiza si no recibe `--si` (o `--confirmar`) y un `--motivo`, respeta el `presupuesto` de `encargo.json` y anota en `gastos.jsonl`. Pasa `--si` solo después del «sí» de la persona para ese pedido exacto.
+- **Otro proveedor:** si la persona usa un servicio que no está en `herramientas/proveedores/`, copia `plantilla.py`, lee con ella la documentación oficial de ese servicio y completa las funciones. La clave va en su llavero o en `.env`, nunca en el código.
 
 ---
 
@@ -142,7 +148,9 @@ Al terminar un video (publicado o descartado):
 - **Arranque:** `iniciar.py` (diagnóstico, configuración de `marca.json`, `--listar-estilos`, `--nuevo`, `--demo`).
 - **Configuración:** `config.py` (lee `marca.json` y `.env`).
 - **Voz:** `voz_gemini.py` (voz actuada por bloques + `--verificar` con reintento automático) · `aire_voz.py` (pausas naturales entre bloques) · `transcribir.py` (tiempos palabra por palabra en `audio/palabras.json`).
-- **Imágenes por API (respaldo con «sí»):** `generar_imagen_nb3.py`.
+- **Imágenes por API (respaldo con «sí»):** `generar_imagen_nb3.py` (sin `--si` solo cotiza).
+- **Claves y gasto:** `claves.py` (estado, `guardar`, `borrar`) · `gasto.py` (tope y registro; lo usan las herramientas pagas).
+- **Con presentador:** `kit_presentador/kit.py` (`nuevo`, `preparar`, `fotos`, `titila`, `video`) · `alinear.py` (tiempos de cada palabra → `tiempos.json`) · `presentador.py` y `clip.py` (proveedor elegido) · `voz_fish.py`.
 - **Biblioteca:** `biblioteca.py` (`agregar`, `buscar`, `listar`, `usar`).
 - **Montaje y sonido:** `compaginar.py` + `estilo_v3.py` + `escena_frases.py` · `escena_medida.py` (escenas HTML/Three.js a medida) · `medir_clips.py` · `mezcla_pro.py` (voz natural ~`-16 LUFS`, ducking y SFX) · `generar_sfx_base.py` (8 SFX libres de derechos).
 - **Revisión y todo junto:** `revisar.py` (hoja «frase ↔ cuadro») · `hoja.py` (hojas de contactos y `qa`) · `producir.py` (transcribir → compaginar → mezclar → QA en un comando).
