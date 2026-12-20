@@ -85,6 +85,9 @@ y, al final, **tus aprendizajes**, que se llenan después de cada video.
   todos los tiempos.
 - **Errores de cupo al generar varias voces a la vez.** Por qué: la API de voz tiene un cupo de pedidos
   compartido y devuelve error 429. Cómo evitarlo: las voces, de una en una.
+- **Voz saturada o aplastada en la mezcla final.** Falló: la voz sonaba comprimida de más al empujar la mezcla
+  con dos compresores y `loudnorm` a -14 LUFS. Cómo evitarlo: `mezcla_pro.py` ahora solo iguala volumen y aplica
+  un limitador suave cerca de -16 LUFS (sin doble compresión); escuchar siempre el MP4 final contra `mezcla.wav`.
 - **Texto en pantalla desincronizado o mal escrito.** Por qué: la transcripción junta «Y» con la palabra
   siguiente, confunde siglas y escribe mal nombres de marcas. Cómo evitarlo: corregir `audio/palabras.json` a
   mano antes del montaje. Con cámara real, transcribir el crudo y mapear los tiempos a la pista final.

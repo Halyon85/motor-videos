@@ -6,7 +6,7 @@ Flujo del canal:
   2. Este script mide cada clip, agrupa los tramos OFF continuos por separado (para que un corte
      a cámara en el medio no descalibre la voz) y guarda `clips/medicion.json`.
   3. Con `--crear-plan` arma `plan-montaje.json` v2 listo para `compaginar.py` (HyperFrames) y
-     `mezcla_pro.py` (audio -14 LUFS), soportando tanto `9x16` (Shorts) como `16x9` (largos).
+     `mezcla_pro.py` (audio limpio ~ -16 LUFS), soportando tanto `9x16` (Shorts) como `16x9` (largos).
 
 Uso:
   python3 herramientas/medir_clips.py videos/shorts/<carpeta>

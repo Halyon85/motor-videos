@@ -38,7 +38,7 @@ cuando la voz lo dice**, una composición (o capas) que entra animada, y una tra
 **Imagen a pantalla completa** (tarjeta de marca, escena ya armada): `"texto": "", "capas": [{"imagen":
 "composiciones/x.jpg", "anim": "fija"}], "placa_texto": false`.
 
-Temas: `marca`, `collage`, `infografia`, `tutorial`, `respuesta` (`04-estilos.md`). Mientras la escena está en
+Temas: `marca`, `cartoon`, `documental`, `collage`, `infografia`, `tutorial`, `respuesta` (`04-estilos.md`). Mientras la escena está en
 pantalla, los subtítulos de abajo se apagan solos (el texto grande ya es el subtítulo).
 
 Otras escenas del motor que nombra el storyboard: `codigo_terminal`, `metrica_hero`, `comparativa`,
@@ -91,8 +91,8 @@ Otras escenas del motor que nombra el storyboard: `codigo_terminal`, `metrica_he
 ## Comandos
 
 ```bash
-python3 herramientas/compaginar.py <ep> --workers 4          # valida con `hyperframes check` y renderiza
-python3 herramientas/compaginar.py <ep> --workers 4 --todo   # + mezcla -14 LUFS + QA técnico
+python3 herramientas/compaginar.py <ep> --workers 2          # valida con `hyperframes check` y renderiza
+python3 herramientas/compaginar.py <ep> --workers 2 --todo   # + mezcla limpia (~ -16 LUFS) + QA técnico
 python3 herramientas/compaginar.py <ep> --solo-armar         # solo arma el proyecto y lo valida (sin renderizar)
 ```
 `hyperframes check` tiene que dar **0 errores**. Sus avisos de oficio (`craft`: lectura, primer cuadro, letra

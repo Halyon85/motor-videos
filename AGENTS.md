@@ -1,25 +1,34 @@
-# Guía para el agente
+# Guía para el agente (Claude Code, Codex, Antigravity, Cursor, Gemini CLI)
 
-Este repo es un motor para producir videos con IA. La marca del canal está en `marca.json` (nombre, color, voz,
-cuentas); las claves, en `.env` o en el entorno. Nunca escribas una clave en un archivo del repo.
+Este repositorio es un **motor open source de producción audiovisual con IA**, creado por **Halyon Team** y **Max in the Loop** (licencia MIT).
 
-## Cómo trabajar
+La identidad del canal o proyecto del usuario vive en `marca.json` (sin claves); las credenciales, en `.env` o variables de entorno. Nunca escribas ni imprimas una clave en archivos ni mensajes.
 
-- Para cualquier video, sigue la skill `produccion-video` en `.claude/skills/produccion-video/` y lee antes su
-  `APRENDIZAJES.md`. El orden es fijo: guion → voz de prueba → storyboard → freno 1 → generar → montaje → revisión →
-  freno 2 → publicar → aprender.
-- **Nada se publica, se programa ni se gasta sin el «sí» de la persona para esa pieza exacta.** Los dos frenos no
-  se saltan.
-- Antes de generar un clip o una imagen, busca en `biblioteca/` si ya existe algo que sirva.
-- No borres material: lo que se descarta va a `_descartes/` o `_archivo/`.
-- Cada episodio vive en su carpeta dentro de `videos/`, que no se sube al repo.
+## Qué hacer apenas empieza una conversación
+
+1. **Levanta la skill `produccion-video`**:
+   - En Claude Code: `.claude/skills/produccion-video/SKILL.md`
+   - En Codex / Antigravity / Cursor / Gemini CLI: `.agents/skills/produccion-video/SKILL.md`
+2. **Sigue siempre el Paso 0 de la skill**:
+   - Corre `python3 herramientas/iniciar.py` para revisar requisitos locales sin mostrar claves.
+   - Si no existe `marca.json`, guía a la persona en 5 preguntas cortas y créalo con `python3 herramientas/iniciar.py --configurar ...`.
+   - Antes de escribir una línea de guion, pregúntale qué **tema**, **formato** (`9x16` o `16x9`), **estilo visual** (`cartoon`, `documental`, `infografia`, `collage`, `tutorial`, `respuesta` o `marca`), **voz** y **presupuesto** (`$0` o con generador IA) quiere para este video.
+   - Lee `.claude/skills/produccion-video/APRENDIZAJES.md`.
+3. **Respeta los dos frenos obligatorios**:
+   - **Freno 1:** nunca gastar créditos ni llamar APIs pagas sin el «sí» explícito sobre guion + storyboard + costo.
+   - **Freno 2:** nunca publicar ni programar sin el «sí» explícito después de que la persona vea el video final.
+4. **Biblioteca primero:** antes de generar un clip o imagen nueva, busca en `biblioteca/` con `python3 herramientas/biblioteca.py buscar`.
+5. **No borres material:** lo que se descarta va a `_archivo/` dentro de la carpeta del episodio.
 
 ## Dónde va cada cosa
 
 | Carpeta o archivo | Qué hay |
 |---|---|
-| `marca.json` | La marca del canal. No lleva claves |
-| `herramientas/` | El motor |
-| `.claude/skills/produccion-video/` | El método, paso por paso |
-| `biblioteca/` | Catálogo de lo reutilizable (los archivos pesados no se suben) |
-| `videos/` | Un episodio por carpeta (no se sube) |
+| `marca.json` | La marca del usuario (se crea con `iniciar.py --configurar`; no se sube) |
+| `.env` | Claves opcionales (copiada desde `.env.ejemplo`; no se sube) |
+| `herramientas/` | El motor completo (`iniciar.py`, `voz_gemini.py`, `compaginar.py`, `mezcla_pro.py`, `producir.py`, etc.) |
+| `.claude/skills/produccion-video/` | La skill completa, sus 8 módulos y `APRENDIZAJES.md` |
+| `.agents/skills/produccion-video/` | Punto de entrada multi-agente (Codex, Antigravity, Cursor, Gemini CLI) |
+| `biblioteca/` | Catálogo de clips, imágenes, sonidos y prompts reutilizables |
+| `videos/ejemplo-demo/` | Demo de prueba sin API keys (`python3 herramientas/iniciar.py --demo`) |
+| `videos/` | Un episodio por carpeta (no se sube al repo) |

@@ -33,8 +33,8 @@ Un cuadro cada 2 s con la frase que dice la voz en ese momento. Mirarla entera y
 ## 3. QA técnico
 
 - `hyperframes check` con 0 errores (lo corre `compaginar.py`); los avisos `craft`/`layout` se revisan uno por uno.
-- `python3 herramientas/hoja.py qa <ep>` (lo corre `compaginar.py --todo`): -14 LUFS, sin cuadros negros ni
-  congelados largos, 60 fps.
+- `python3 herramientas/hoja.py qa <ep>/render/short-final.mp4` (lo corre `compaginar.py --todo` y `producir.py`):
+  audio limpio entre `-17` y `-13 LUFS` (cerca de `-16`), sin cuadros negros ni congelados largos, fps válidos (`24/25/30/50/60`).
   Un «congelado» dentro de una escena `frases` con cámara lenta puede ser falso positivo: mirarlo en la hoja.
   Lo mismo los «negros» de unos 0,08 s al entrar un beat de fondo oscuro (el fondo casi negro antes del texto):
   mirar ese cuadro con `npx hyperframes snapshot <ep>/edicion --at <s> --no-end` (con la misma versión de

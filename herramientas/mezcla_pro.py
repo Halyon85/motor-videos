@@ -1,16 +1,16 @@
-"""Mezcla profesional de audio y máster final del canal (-14 LUFS · -1,5 dBTP).
+"""Mezcla profesional de audio y máster final del motor (voz natural · cerca de -16 LUFS · -1,5 dBTP).
 
-Trae lo mejor de la ingeniería de mezcla (nivelado vocal con `compand`, sidechain ducking real
-de música, efectos de sonido normalizados por sonoridad momentánea y atados al índice de palabra)
-adaptado 100 % al flujo híbrido de Flow + HyperFrames.
+Trae lo mejor de la ingeniería de mezcla (voz sin doble compresión con un solo limitador suave,
+sidechain ducking real de música y efectos de sonido normalizados por sonoridad momentánea)
+adaptado al flujo de HyperFrames.
 
 Se puede volver a correr solo (`--solo-audio` o sobre `render/video-mudo.mp4` ya existente) para
-ajustar volúmenes, cambiar música o sumar un `*beep*` en 2 segundos sin re-renderizar video.
+ajustar volúmenes, cambiar música o sumar un efecto en 2 segundos sin re-renderizar video.
 
 Uso:
-  python3 herramientas/mezcla_pro.py videos/shorts/<carpeta>
-  python3 herramientas/mezcla_pro.py videos/shorts/<carpeta> --solo-audio
-  python3 herramientas/mezcla_pro.py videos/shorts/<carpeta> --video render/video-mudo.mp4
+  python3 herramientas/mezcla_pro.py videos/<carpeta>
+  python3 herramientas/mezcla_pro.py videos/<carpeta> --solo-audio
+  python3 herramientas/mezcla_pro.py videos/<carpeta> --video render/video-mudo.mp4
 """
 from __future__ import annotations
 
@@ -23,15 +23,17 @@ import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-CARPETA_SONIDOS = RAIZ / "sonidos"
+CARPETA_SONIDOS = RAIZ / "biblioteca/sonidos"
+CARPETA_SONIDOS_ALT = RAIZ / "sonidos"
 HILOS_FFMPEG = "4"
 
 VOZ_LUFS = -16.0
 MUSICA_LUFS = -27.0
 EFECTO_M = -23.0
-FINAL_LUFS = -14.0
-NIVELA = "compand=attacks=0.003:decays=0.06:points=-90/-90|-60/-60|-46/-32|-34/-25|-22/-20|0/-6:soft-knee=4:gain=0"
-NIVELA_LUFS, NIVELA_SUBE = -26.0, 0.9
+FINAL_LUFS = -15.0
+# La voz no se comprime dos veces: solo igualamos el volumen y un limitador suave cuida los picos.
+# Con FINAL_LUFS en -15 el resultado final queda cerca de -16 LUFS sin aplastar ni saturar la voz.
+LIMITE = "aresample=192000,alimiter=limit=0.82:attack=5:release=150:level=disabled:latency=1,aresample=48000"
 
 # Efectos reales de biblioteca Mixkit (sutiles y limpios; reemplazan los WAV sintéticos)
 SFX_POR_TRANSICION = {
@@ -113,6 +115,9 @@ def _resolver_ruta_sonido(carpeta: Path, nombre_o_ruta: str) -> Path | None:
         (CARPETA_SONIDOS / nombre_o_ruta).resolve(),
         (CARPETA_SONIDOS / f"{nombre_o_ruta}.wav").resolve(),
         (CARPETA_SONIDOS / f"{nombre_o_ruta}.mp3").resolve(),
+        (CARPETA_SONIDOS_ALT / nombre_o_ruta).resolve(),
+        (CARPETA_SONIDOS_ALT / f"{nombre_o_ruta}.wav").resolve(),
+        (CARPETA_SONIDOS_ALT / f"{nombre_o_ruta}.mp3").resolve(),
     ]
     return next((c for c in candidatos if c.is_file()), None)
 
@@ -133,7 +138,7 @@ def _construir_pista_vocal(carpeta: Path, plan: dict, tmp: Path) -> tuple[Path, 
             if not audio.is_file():
                 sys.exit(f"Segmento {idx}: falta el audio {audio}")
             dur_audio = _duracion(audio)
-            conservar_sfx = bool(seg.get("conservar_sfx", True))
+            conservar_sfx = bool(seg.get("conservar_sfx", False))
             sfx_db = float(seg.get("sfx_db", -18.0))
 
             if conservar_sfx:
@@ -273,7 +278,7 @@ def _construir_pista_vocal(carpeta: Path, plan: dict, tmp: Path) -> tuple[Path, 
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Mezcla profesional de voz, música con ducking y SFX a -14 LUFS.")
+    ap = argparse.ArgumentParser(description="Mezcla profesional de voz limpia, música con ducking y SFX (~ -16 LUFS).")
     ap.add_argument("carpeta", type=Path, help="Carpeta del episodio")
     ap.add_argument("--video", default="render/video-mudo.mp4", help="Video renderizado (default: render/video-mudo.mp4)")
     ap.add_argument("--salida", default="render/short-final.mp4", help="Ruta relativa del máster final")
@@ -295,16 +300,17 @@ def main() -> None:
     render_dir.mkdir(parents=True, exist_ok=True)
     mezcla_wav = render_dir / "mezcla.wav"
 
-    # Red de seguridad: avisa si algún bloque de voz se pega al siguiente sin aire (lección del 10/12/2026).
+    # Red de seguridad: avisa si algún bloque de voz se pega al siguiente sin aire.
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import aire_voz
-        medido = aire_voz.aplicar(args.carpeta, seco=True, callado=True)
-        minimo = min(0.25, medido["aire_s"] - 0.05)
-        pegadas = [f for f in medido["bloques"][:-1] if f["pausa_antes_s"] < minimo]
-        if pegadas:
-            print("⚠️  Uniones de voz sin aire: " + ", ".join(f"{f['archivo']} ({f['pausa_antes_s']:.2f} s)" for f in pegadas)
-                  + f" → corré `herramientas/aire_voz.py {args.carpeta}`, rehacé el plan y volvé a renderizar.")
+        if aire_voz._bloques(args.carpeta):
+            medido = aire_voz.aplicar(args.carpeta, seco=True, callado=True)
+            minimo = min(0.25, medido["aire_s"] - 0.05)
+            pegadas = [f for f in medido["bloques"][:-1] if f["pausa_antes_s"] < minimo]
+            if pegadas:
+                print("⚠️  Uniones de voz sin aire: " + ", ".join(f"{f['archivo']} ({f['pausa_antes_s']:.2f} s)" for f in pegadas)
+                      + f" → corré `herramientas/aire_voz.py {args.carpeta}`, rehacé el plan y volvé a renderizar.")
     except (SystemExit, Exception) as e:  # nunca frena la mezcla
         print(f"(No se pudo medir el aire entre bloques: {e})")
 
@@ -320,16 +326,7 @@ def main() -> None:
                 dur_total = dur_video
 
         l_voz = _lufs(vox_crudo)
-        nivelar = bool((plan.get("voz") or {}).get("nivelar", True))
-        if l_voz > -55.0:
-            cadena_voz = (
-                f"highpass=f=80,volume={NIVELA_LUFS - l_voz:.2f}dB,{NIVELA},"
-                f"volume={VOZ_LUFS - NIVELA_LUFS - NIVELA_SUBE:.2f}dB"
-                if nivelar
-                else f"highpass=f=80,volume={VOZ_LUFS - l_voz:.2f}dB"
-            )
-        else:
-            cadena_voz = "highpass=f=80"
+        cadena_voz = f"volume={VOZ_LUFS - l_voz:.2f}dB" if l_voz > -55.0 else "anull"
 
         # Música con sidechain ducking real (verificamos antes de construir el grafo si hace falta `[llave]`)
         mus_cfg = plan.get("musica") or {}
@@ -342,7 +339,6 @@ def main() -> None:
         salida_voz = "asplit=2[voz][llave]" if usa_ducking else "anull[voz]"
         filtros = [
             f"[0:a]aresample=48000,{cadena_voz},"
-            f"acompressor=threshold=-18dB:ratio=3:attack=5:release=80:makeup=2dB,"
             f"apad=whole_dur={dur_total:.3f},atrim=0:{dur_total:.3f},{salida_voz}"
         ]
         pistas = ["[voz]"]
@@ -374,7 +370,7 @@ def main() -> None:
 
         # Recopila SFX: automáticos de transiciones + explícitos del plan
         efectos_finales: list[dict] = []
-        if bool(plan.get("sfx_transiciones", True)):
+        if plan.get("sfx_transiciones", False) is True:
             for tr in timeline.get("transiciones") or []:
                 info = SFX_POR_TRANSICION.get(tr.get("tipo", ""))
                 if info:
@@ -420,29 +416,30 @@ def main() -> None:
             n += 1
             sfx_agregados += 1
 
-        # Mezcla final + loudnorm -14 LUFS + techo real -1,5 dBTP
+        # Suma las pistas sin aplastar la dinámica; luego iguala el volumen final con limitador suave.
         if len(pistas) == 1:
-            filtros.append(
-                f"{pistas[0]}loudnorm=I={FINAL_LUFS}:TP=-1.5:LRA=8,"
-                f"aresample=192000,alimiter=limit=0.84:attack=3:release=50:level=false,aresample=48000[aout]"
-            )
+            filtros.append(f"{pistas[0]}anull[aout]")
         else:
-            filtros.append(
-                f"{''.join(pistas)}amix=inputs={len(pistas)}:duration=first:normalize=0,"
-                f"loudnorm=I={FINAL_LUFS}:TP=-1.5:LRA=8,"
-                f"aresample=192000,alimiter=limit=0.84:attack=3:release=50:level=false,aresample=48000[aout]"
-            )
+            filtros.append(f"{''.join(pistas)}amix=inputs={len(pistas)}:duration=first:normalize=0[aout]")
 
+        suma = tmp / "suma.wav"
         cmd_mix = [
             "ffmpeg", "-y", "-v", "error", "-threads", HILOS_FFMPEG,
             *entradas,
             "-filter_complex", ";".join(filtros),
             "-map", "[aout]",
             "-t", f"{dur_total:.3f}",
-            "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le",
-            str(mezcla_wav),
+            "-ar", "48000", "-ac", "2", "-c:a", "pcm_f32le",
+            str(suma),
         ]
         subprocess.run(cmd_mix, check=True)
+        l_suma = _lufs(suma)
+        g_final = FINAL_LUFS - l_suma if l_suma > -55.0 else 0.0
+        subprocess.run([
+            "ffmpeg", "-y", "-v", "error", "-threads", HILOS_FFMPEG, "-i", str(suma),
+            "-af", f"volume={g_final:.2f}dB,{LIMITE}",
+            "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(mezcla_wav),
+        ], check=True)
         lufs_final = _lufs(mezcla_wav)
         print(f"Mezcla lista: {mezcla_wav} ({dur_total:.2f} s · {lufs_final:.1f} LUFS · {sfx_agregados} SFX)")
 

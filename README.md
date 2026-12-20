@@ -1,70 +1,120 @@
-# Motor de videos con IA
+# Motor de Producción Audiovisual con IA
 
-Un sistema para producir videos cortos y largos con ayuda de un agente de IA (Claude Code, Codex u otro): del guion
-al video publicado, con dos frenos donde una persona aprueba antes de gastar y antes de publicar.
+> **Open source (MIT) · Hecho por [Halyon Team](https://halyon.team) y [Max in the Loop](https://www.youtube.com/@max_intheloop)**
 
-No es una app con botones: son **herramientas de línea de comandos** más una **skill** que le enseña al agente el
-método completo. Tú le pides el video; el agente sigue el método y usa las herramientas.
+Un motor completo + **skill para agentes de IA** (**Claude Code, Codex, Antigravity, Cursor, Gemini CLI** u otro) que convierte a tu IA en tu asistente de producción audiovisual: del guion al video renderizado y revisado, con **dos frenos humanos obligatorios** para que nunca gaste créditos ni publique sin tu aprobación.
+
+No es una app llena de botones ni una promesa mágica: son **herramientas locales en Python + HyperFrames + `ffmpeg`** y una **skill** que le enseña a tu agente el método completo, pregunta qué tipo y estilo de video quieres hacer, y arma todo paso a paso.
+
+---
+
+## Arranca en 3 pasos
+
+### 1. Requisitos previos
+- **Python 3.10+** (sin paquetes `pip` obligatorios: usa librería estándar).
+- **Node.js 20+** (recomendado 22+, para `npx hyperframes`).
+- **`ffmpeg`** instalado en tu sistema.
+- *(Opcional)* Una clave gratuita de [Google AI Studio](https://aistudio.google.com/apikey) en `.env` si quieres generar voz IA actuada con Gemini TTS.
+- *(Opcional)* El generador de clips/imágenes IA que ya uses (Flow, Veo, Kling, Runway, Midjourney, etc.) si quieres escenas actuadas.
+
+### 2. Clona y comprueba que anda en tu compu (a `$0`, sin API keys)
+
+```bash
+git clone https://github.com/Halyon85/motor-videos.git
+cd motor-videos
+
+# Comprueba que Python, Node y ffmpeg estén listos
+python3 herramientas/iniciar.py
+
+# Renderiza un video vertical de demostración sin gastar nada ni poner claves
+python3 herramientas/iniciar.py --demo
+```
+
+Si todo sale bien, vas a tener tu primer video listo en `videos/ejemplo-demo/render/short-final.mp4` y su hoja de control visual en `videos/ejemplo-demo/render/qa/`.
+
+### 3. Abre la carpeta con tu agente de IA y pídele tu video
+
+Abre `motor-videos` en **Claude Code, Codex, Antigravity, Cursor o Gemini CLI** y escribe:
+
+> **«Levanta la skill `produccion-video`, configura mi marca y hagamos mi primer video.»**
+
+La skill se carga sola (está preparada tanto en `.claude/skills/` como en `.agents/skills/` y `AGENTS.md`). Apenas arrancas:
+1. Comprueba tu entorno con `herramientas/iniciar.py`.
+2. Si es tu primera vez, te hace 5 preguntas cortas y crea tu `marca.json` (sin que edites JSON a mano).
+3. Antes de escribir una línea, te entrevista sobre **el tema, el formato (`9x16` o `16x9`), el estilo visual, la voz y el presupuesto (`$0` o tope con IA)**.
+
+---
+
+## 7 estilos visuales listos para elegir
+
+Tu agente te muestra estas opciones antes de guionar cada video (todas funcionan en vertical `9:16` y horizontal `16:9`):
+
+| Estilo (`tema`) | Para qué sirve | Presupuesto |
+|---|---|---|
+| **`cartoon`** · Cartoon / Animación | Mini-historias, humor y explicadores dinámicos con personajes | Brilla con generador de clips/imágenes |
+| **`documental`** · Documental con archivo | Historias reales, cronologías y planos de archivo | Funciona a `$0` (dominio público + gráficas) |
+| **`infografia`** · Infografía / Explicador | Desarmar ideas complejas con contadores, barras y diagramas | Funciona a `$0` o con ilustraciones |
+| **`collage`** · Collage editorial | Opinión fuerte, «promesa vs. realidad», contraste claro/oscuro | Gráficas, recortes o imágenes por frase |
+| **`tutorial`** · Tutorial de pantallas | Enseñar una herramienta, código o flujo paso a paso | Funciona a `$0` (capturas + ventanas animadas) |
+| **`respuesta`** · Respuesta rápida (30 s) | Veredicto directo, noticias tech y listas de alto ritmo | Funciona a `$0` (tipografía cinética + sellos) |
+| **`marca`** · Estilo propio de tu marca | Usa el color de acento de tu `marca.json` con estética editorial | Funciona a `$0` o con clips propios |
+
+---
 
 ## Cómo es el método
 
-`guion → voz de prueba → storyboard → freno 1 → generar → montaje → revisión → freno 2 → publicar → aprender`
+```text
+0 arranque guiado → 1 guion → 2 voz de prueba → 3 storyboard → [FRENO 1: tu OK]
+                  → 4 generar → 5 voz final → 6 montaje → 7 revisión → [FRENO 2: tu OK]
+                  → 8 publicar → 9 aprender
+```
 
-- **Guion primero.** Cada imagen, clip o gráfica se elige frase por frase según lo que se dice.
-- **Freno 1:** apruebas guion, voz y storyboard antes de gastar en generar nada.
-- **Freno 2:** ves el video terminado antes de que se publique.
-- **Biblioteca:** todo lo que se genera se cataloga para reutilizarlo y no pagarlo dos veces.
-- **Aprender:** cada video deja anotado qué salió mal, para no repetirlo.
+- **Guion primero:** nada se genera antes de tener el guion y el storyboard aprobados frase por frase.
+- **Freno 1 (antes de gastar):** apruebas guion, voz de prueba, storyboard y costo estimado antes de gastar un crédito.
+- **Freno 2 (antes de publicar):** ves el video terminado y la hoja «frase ↔ cuadro» antes de subir nada.
+- **Biblioteca:** todo lo reutilizable se cataloga en `biblioteca/` para no generarlo ni pagarlo dos veces.
+- **Mejora continua:** cada video deja anotado qué funcionó y qué falló en `APRENDIZAJES.md`.
 
-El detalle está en `.claude/skills/produccion-video/`.
-
-## Qué necesitas
-
-- Python 3.10 o más nuevo (las herramientas no usan paquetes externos).
-- Node 22 o más nuevo (para `npx hyperframes`, que arma y renderiza el video).
-- `ffmpeg` instalado.
-- Una clave de Google AI Studio para la voz (Gemini TTS).
-- Un generador de clips e imágenes a tu elección. El método está pensado para usar el que ya pagas.
-- Opcional, para publicar: acceso a la API de YouTube, de Instagram (Meta), de Buffer y un depósito Cloudflare R2.
-
-Funciona en macOS y en Linux. En macOS las claves pueden vivir en el Llavero; en Linux van en `.env`.
-
-## Puesta en marcha
-
-1. Copia `marca.ejemplo.json` como `marca.json` y completa el nombre de tu canal, tu color de acento y tu voz.
-2. Copia `.env.ejemplo` como `.env` y pon solo las claves que vayas a usar. `.env` y `marca.json` no se suben.
-3. Abre la carpeta con tu agente y pídele un video. La skill `produccion-video` se carga sola.
+---
 
 ## Las herramientas
 
+Cada script explica sus opciones con `python3 herramientas/<nombre>.py --help`:
+
 | Herramienta | Para qué sirve |
 |---|---|
-| `config.py` | Lee `marca.json` y `.env`. Todas las demás toman la marca de acá |
-| `voz_gemini.py` | Genera la voz en off por bloques, con actuación por bloque |
-| `aire_voz.py` | Deja una pausa natural entre bloques de voz (la llama sola la herramienta de voz) |
-| `transcribir.py` | Saca el tiempo de cada palabra para sincronizar imágenes y subtítulos |
-| `compaginar.py` | Arma el video a partir del plan de montaje y lo renderiza |
-| `estilo_v3.py`, `escena_frases.py`, `escena_medida.py` | El sistema visual: placas, gráficas, subtítulos y escenas a medida |
-| `mezcla_pro.py` | Mezcla final de audio a volumen de plataforma |
-| `revisar.py`, `hoja.py` | Control técnico y hojas de cuadros para revisar el video sin verlo entero |
-| `biblioteca.py` | Catálogo de todo lo reutilizable |
-| `medir_clips.py`, `producir.py` | Medición de clips y corrida completa de la posproducción |
-| `generar_imagen_nb3.py` | Imágenes por API (cobra por imagen; es el respaldo) |
-| `generar_sfx_base.py` | Crea un paquete básico de efectos de sonido, libre de derechos |
-| `subir_youtube.py`, `subir_instagram.py`, `subir_buffer.py` | Publicación. Sin `--confirmar` solo simulan |
+| `iniciar.py` | Diagnóstico del entorno, configuración guiada de `marca.json`, `--listar-estilos`, `--nuevo` y `--demo` sin API keys |
+| `config.py` | Lee `marca.json` y `.env` sin hardcodear nada de ninguna marca |
+| `voz_gemini.py` | Genera voz actuada por bloques (Gemini TTS), con verificación y reintento automático (`--verificar`) |
+| `aire_voz.py` | Agrega pausas naturales entre bloques de voz (la llama sola `voz_gemini.py`) |
+| `transcribir.py` | Saca tiempos palabra por palabra (`audio/palabras.json`) para sincronizar textos y subtítulos |
+| `compaginar.py` | Arma el proyecto HyperFrames a partir de `plan-montaje.json`, valida con `check` y renderiza |
+| `estilo_v3.py`, `escena_frases.py`, `escena_medida.py` | Sistema visual: los 7 temas cinéticos, placas, gráficas y escenas HTML/Three.js a medida |
+| `mezcla_pro.py` | Mezcla limpia de voz natural (~`-16 LUFS`), música con sidechain ducking y efectos |
+| `revisar.py`, `hoja.py` | Hoja visual «frase ↔ cuadro» (`index.html`), hojas de contactos y control técnico (`qa`) |
+| `biblioteca.py` | Catálogo de clips, imágenes, prompts y escenas reutilizables |
+| `medir_clips.py`, `producir.py` | Medición de clips y corrida completa (`transcribir → compaginar → mezclar → QA`) en un comando |
+| `generar_imagen_nb3.py` | Imágenes por API (respaldo opcional con «sí» explícito) |
+| `generar_sfx_base.py` | Sintetiza un paquete inicial de 8 efectos de sonido libres de derechos |
+| `subir_youtube.py`, `subir_instagram.py`, `subir_buffer.py` | Publicación opcional; sin `--confirmar` solo simulan |
 
-Cada una explica su uso con `python3 herramientas/<nombre>.py --help`.
+---
 
-## Seguridad
+## Seguridad y privacidad
 
-- Ninguna herramienta publica sin `--confirmar`, y publicar en público pide además `--publicar-ahora`.
-- Las claves nunca se imprimen ni se guardan en archivos del repo.
-- Material de terceros y sus licencias: `LICENCIAS-TERCEROS.md`.
+- **Ninguna herramienta publica sin `--confirmar`**, y publicar en público exige además `--publicar-ahora`.
+- `.env`, `marca.json`, `videos/` y los archivos multimedia pesados están en `.gitignore`: nunca se suben al repo.
+- Las claves de API nunca se imprimen ni se guardan en archivos del proyecto.
+- Material de terceros y licencias: [`LICENCIAS-TERCEROS.md`](LICENCIAS-TERCEROS.md).
 
-## Créditos y licencia
+---
 
-Creado por **Max**, de [Max in the Loop](https://instagram.com/max_intheloop), junto a
-[**Halyon Team**](https://halyon.team).
+## Ejemplos reales y créditos
 
-Es el mismo sistema con el que se hacen los videos del canal. Úsalo, cámbialo y hazlo tuyo: licencia
-[MIT](LICENSE).
+Este sistema es la base open source con la que producimos videos para **[Max in the Loop](https://www.youtube.com/@max_intheloop)** (YouTube, Reels y Shorts).
+
+- YouTube (largos y serie): [youtube.com/@max_intheloop](https://www.youtube.com/@max_intheloop)
+- Instagram: [instagram.com/max_intheloop](https://instagram.com/max_intheloop)
+- Desarrollo e ingeniería: **[Halyon Team](https://halyon.team)**
+
+Úsalo, cámbialo, crea tus propios estilos y hazlo tuyo: licencia **[MIT](LICENSE)**.

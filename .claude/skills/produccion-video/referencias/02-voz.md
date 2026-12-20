@@ -24,8 +24,10 @@ La voz pone el timbre; **la dirección pone la actuación**.
   la línea `@`).
 - **Línea `@` corta:** unas 30 palabras como mucho y 2 o 3 frases citadas. Una línea larga (unas 70 palabras,
   7 frases citadas) hace que la voz lea la instrucción en lugar del texto.
-- Dirección base por formato (`--formato`): `explicador` (largos, consultor cálido con picardía), `noticia`
-  (ágil, con tensión), `comedia` (cortos caóticos de humor). Se suma a la línea `@` de cada bloque.
+- Dirección base por formato/estilo (`--formato`): `explicador` (largos, consultor cálido con picardía),
+  `cartoon` (ritmo ágil animado), `documental` (sereno y cinematográfico), `tutorial` (práctico y claro),
+  `noticia` (ágil, con tensión), `anuncio` (presentación directa) y `comedia` (cortos caóticos de humor).
+  Se suma a la línea `@` de cada bloque.
 - Vocabulario útil para las líneas `@`: curiosidad, complicidad, ironía seca, sonriendo, firme, más lento,
   susurro cómplice, sorpresa, indignación contenida, remate seco, energía que sube, pausa antes de…
 

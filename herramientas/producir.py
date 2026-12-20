@@ -3,7 +3,7 @@
 Encadena todo el flujo sin pasos manuales repetitivos:
   1. `transcribir.py` → saca `audio/palabras.json` (timestamps exactos palabra por palabra)
   2. `compaginar.py`  → arma proyecto HyperFrames, valida (`check`) y renderiza `render/video-mudo.mp4`
-  3. `mezcla_pro.py`  → mezcla voz (`compand`), música con sidechain ducking y SFX a -14 LUFS → `render/short-final.mp4`
+  3. `mezcla_pro.py`  → mezcla voz natural, música con sidechain ducking y SFX (~ -16 LUFS) → `render/short-final.mp4`
   4. `hoja.py`        → genera hoja de contactos (`render/qa/`) y corre QA técnico completo
 
 Uso:
@@ -37,7 +37,7 @@ def main() -> None:
     ap.add_argument("--solo-audio", action="store_true", help="Solo re-mezcla audio sobre render/video-mudo.mp4 + QA")
     ap.add_argument("--sin-transcribir", action="store_true", help="Reutiliza audio/palabras.json existente")
     ap.add_argument("--estimado", action="store_true", help="Pasa --estimado a transcribir.py (pruebas sin Whisper)")
-    ap.add_argument("--workers", type=int, default=4, help="Workers de HyperFrames render (default: 4)")
+    ap.add_argument("--workers", type=int, default=2, help="Workers de HyperFrames render (default: 2 para cuidar RAM)")
     ap.add_argument("--sin-hojas", action="store_true", help="Omite generar JPGs de hoja de contactos (sí corre QA)")
     args = ap.parse_args()
 

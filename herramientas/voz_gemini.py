@@ -23,15 +23,17 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import wave
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import config
 
-MODELO_DEFECTO = "gemini-3.8-flash-tts"
-MODELO_CUSTOM_VOZ = "gemini-3.8-flash-tts"
+MODELO_DEFECTO = config.VOZ_MODELO
+MODELO_CUSTOM_VOZ = config.VOZ_MODELO
 VOZ_DEFECTO = config.VOZ_GEMINI  # voz del canal: `marca.json` → voz.gemini_voz
 ESTILO_DEFECTO = (
     f"Narrador en {config.VOZ_REGISTRO}. "
@@ -43,9 +45,14 @@ ESCENA_DEFECTO = (
     "Narración en off sobre una mini-historia animada caótica donde todo sale mal "
     "en cadena mientras el narrador cuenta lo absurdo de la situación con timing de stand-up."
 )
-# Direcciones base por formato (v6). Cada bloque del guion puede sumar la suya con una línea `@ ...`.
+# Direcciones base por formato/estilo. Cada bloque del guion puede sumar la suya con una línea `@ ...`.
 ESTILOS_FORMATO = {
     "comedia": config.VOZ_ESTILO or ESTILO_DEFECTO,
+    "cartoon": config.VOZ_ESTILO or (
+        f"Narrador en {config.VOZ_REGISTRO}. Ritmo ágil de animación: "
+        "arranca con chispa, marca los giros con micro-pausas, exagera apenas los momentos absurdos "
+        "y remata con ironía seca."
+    ),
     "explicador": (
         f"Narrador en {config.VOZ_REGISTRO}. Consultor que explica a un amigo inteligente: "
         "cálido, seguro y con picardía. Varía la energía frase a frase: curiosidad al plantear, complicidad "
@@ -53,31 +60,51 @@ ESTILOS_FORMATO = {
         "Marca la palabra clave de cada frase. Pausas cortas antes de las ideas importantes. Nunca suena a "
         "locutor de publicidad ni a lectura plana."
     ),
+    "documental": (
+        f"Narrador en {config.VOZ_REGISTRO}. Voz serena y cinematográfica de documental moderno: "
+        "ritmo pausado pero atrapante, enfatiza fechas, hechos y giros de la historia con peso natural, "
+        "sin grandilocuencia artificial."
+    ),
+    "tutorial": (
+        f"Narrador en {config.VOZ_REGISTRO}. Guía práctico y claro: tono cercano, paciente y directo, "
+        "marca con claridad cada paso, baja apenas el ritmo en las advertencias clave y suena como alguien "
+        "mostrando su pantalla a un colega."
+    ),
     "noticia": (
         f"Narrador en {config.VOZ_REGISTRO}. Noticiero tech con ritmo ágil y tensión: arranca "
         "con urgencia, baja la voz para el dato sorprendente y remata con ironía seca."
     ),
+    "anuncio": (
+        f"Narrador en {config.VOZ_REGISTRO}. Presentación directa y con energía controlada: "
+        "abre con el problema real, muestra el beneficio con seguridad y cierra con invitación clara, "
+        "sin tono de locutor exagerado."
+    ),
 }
 ESCENAS_FORMATO = {
     "comedia": ESCENA_DEFECTO,
+    "cartoon": "Video animado con personajes actuando situaciones cotidianas con humor e ironía.",
     "explicador": (
-        "Video explicativo de YouTube para dueños de negocio en Latinoamérica: el narrador desarma conceptos "
-        "de IA con analogías cotidianas mientras en pantalla aparecen ilustraciones y personajes cartoon."
+        "Video explicativo donde el narrador desarma conceptos complejos con analogías cotidianas "
+        "mientras en pantalla aparecen ilustraciones, gráficas y personajes."
     ),
-    "noticia": "Short de noticias de IA: un hecho real, por qué importa y qué cambia para el espectador.",
+    "documental": "Mini-documental narrado sobre material de archivo, líneas de tiempo e hitos reales.",
+    "tutorial": "Tutorial paso a paso mostrando pantallas, comandos y resultados reales en vivo.",
+    "noticia": "Video de actualidad: un hecho real, por qué importa y qué cambia para el espectador.",
+    "anuncio": "Presentación breve de producto o proyecto mostrando pruebas reales en pantalla.",
 }
 SERVICIOS_LLAVERO = ("google-ai-studio", "gemini-api", "google-gemini", "gemini")
 ATEMPO_MIN = 0.92
+TOMAS_MAX = 3  # con --verificar, tomas por bloque antes de avisar que quedó mal
 ATEMPO_MAX = 1.22
 
 VOCES_RECOMENDADAS = {
     "Charon": "Masculina grave, informativa, ideal para narración ácida y seca",
     "Puck": "Masculina enérgica y canchera, ritmo rápido",
-    "Orus": "Masculina firme, media-grave, tono de documental irónico",
+    "Orus": "Masculina firme, media-grave, tono de documental",
     "Alnilam": "Masculina firme, media-grave, clara y directa",
     "Algieba": "Masculina relajada, media-grave, conversacional",
     "Fenrir": "Masculina joven, expresiva y acelerada",
-    "Achird": "Masculina amigable, tono medio (la usada en Max)",
+    "Achird": "Masculina amigable, tono medio y cercano",
     "Algenib": "Masculina rasposa/grave, muy marcada",
     "Kore": "Femenina firme, tono medio",
     "Aoede": "Femenina fresca, tono medio",
@@ -142,18 +169,14 @@ def _llamar_gemini_tts(
         # Modo plano (legado): solo texto limpio. La dirección actoral NO llega al modelo.
         prompt = _limpiar_tags_para_gemini38(texto)
     elif es_custom or "3.8" in modelo_efectivo:
-        # Modo actuado (v6, 09/12/2026): la voz custom pone el timbre; la dirección pone la actuación.
-        # Las acotaciones entre corchetes se conservan como dirección inline; QA posterior con Whisper
-        # confirma que no se leyeron en voz alta (herramientas/voz_gemini.py --verificar).
-        # Probado el 09/12/2026: con la voz custom del canal las acotaciones [ ] se LEEN en voz alta.
-        # Por eso se sacan del transcript; la actuación va en la nota del bloque (línea `@`), que nombra las frases.
         texto_dirigido = _limpiar_tags_para_gemini38(texto)
         prompt = (
-            "Generá SOLO el audio del bloque TRANSCRIPT. Todo lo anterior es dirección actoral: nunca lo leas.\n\n"
-            f"[SCENE]\n{escena}\n\n"
-            f"[DIRECTOR'S NOTES]\n{estilo}\n"
-            "Usá la puntuación del transcript (puntos suspensivos, comas, signos) como respiración y timing.\n\n"
-            f"[TRANSCRIPT]\n{texto_dirigido}"
+            # Formato estructurado oficial para Gemini TTS: evita órdenes tipo «no leas lo anterior»
+            # porque el modelo suele leer esas frases en voz alta.
+            "# AUDIO PROFILE: Narrador\n"
+            f"## THE SCENE\n{escena}\n"
+            f"### DIRECTOR'S NOTES\n{estilo}\n"
+            f"#### TRANSCRIPT\n{texto_dirigido}"
         )
     else:
         prompt = (
@@ -365,30 +388,57 @@ def _leer_bloques(archivo: Path) -> list[str]:
     return [t for t, _ in _leer_bloques_dirigidos(archivo)]
 
 
-def _verificar_sin_acotaciones(wav: Path, texto: str) -> None:
-    """Transcribe la toma y avisa si el modelo leyó en voz alta alguna acotación o nota de dirección."""
-    acot = [a.strip().lower() for a in re.findall(r"\[([^\]]+)\]", texto)]
+def _normalizar(texto: str) -> list[str]:
+    sin_tildes = unicodedata.normalize("NFD", texto.lower())
+    sin_tildes = "".join(c for c in sin_tildes if unicodedata.category(c) != "Mn")
+    return re.findall(r"[a-z0-9]+", sin_tildes)
+
+
+def _problemas_de_toma(dicho: str, texto: str) -> list[str]:
+    """Compara lo que dijo la toma con el guion: instrucción leída, repeticiones y frases comidas."""
+    limpio = _limpiar_tags_para_gemini38(texto)
+    guion, toma = _normalizar(limpio), _normalizar(dicho)
+    if not guion:
+        return []
+    if not toma:
+        return ["no se entiende ninguna palabra"]
+    problemas = []
+    leidas = [
+        m for m in ("director", "transcript", "acotacion", "scene")
+        if any(p.startswith(m) for p in toma) and not any(p.startswith(m) for p in guion)
+    ]
+    if leidas:
+        problemas.append(f"leyó la instrucción en voz alta ({', '.join(leidas)})")
+    if len(toma) > len(guion) * 1.15:
+        problemas.append(f"dijo {len(toma)} palabras y el guion tiene {len(guion)}: repitió o agregó texto")
+    tramos = [t for t in SequenceMatcher(None, guion, toma, autojunk=False).get_matching_blocks() if t.size]
+    dichas = {k for t in tramos for k in range(t.a, t.a + t.size)}
+    if tramos and tramos[0].b >= 4:
+        problemas.append("agregó palabras antes del guion")
+    frases = [f for f in (_normalizar(x) for x in re.split(r"[.?!]+(?:\s+|$)", limpio)) if f]
+    if frases and not dichas & set(range(len(frases[0]))):
+        problemas.append("falta la primera frase")
+    if frases and not dichas & set(range(len(guion) - len(frases[-1]), len(guion))):
+        problemas.append("falta la última frase")
+    hueco = max_hueco = 0
+    for k in range(len(guion)):
+        hueco = 0 if k in dichas else hueco + 1
+        max_hueco = max(max_hueco, hueco)
+    if max_hueco >= 8:
+        problemas.append(f"falta o cambió un tramo de {max_hueco} palabras")
+    return problemas
+
+
+def _verificar_toma(wav: Path, texto: str) -> list[str] | None:
+    """Transcribe la toma y devuelve sus problemas (vacío = limpia; None = no se pudo transcribir)."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from transcribir import _transcribir_hyperframes  # misma transcripción que usa el pipeline
         palabras = _transcribir_hyperframes(wav, "small", "es")
     except Exception as e:  # noqa: BLE001
         print(f"  (verificación: no se pudo transcribir: {e}; escuchala a oído)")
-        return
-    dicho = " ".join(str(w.get("texto") or w.get("text") or "") for w in palabras).lower()
-    leidas = [a for a in acot if a and a in dicho]
-    for marca in ("director", "transcript", "acotaci", "scene"):
-        if marca in dicho:
-            leidas.append(marca)
-    if leidas:
-        print(f"  ⚠️  La toma leyó en voz alta: {', '.join(sorted(set(leidas)))} → rehacer o sacar esas acotaciones.")
-    else:
-        print("  ✓ Verificación: no leyó acotaciones ni notas de dirección.")
-    # La voz a veces repite un tramo entero (09/12/2026: el bloque 1 dijo dos veces la mitad del texto).
-    esperadas = _contar_palabras_habladas(texto)
-    if esperadas and len(palabras) > esperadas * 1.15:
-        print(f"  ⚠️  La toma dijo {len(palabras)} palabras y el guion tiene {esperadas}: "
-              f"probablemente repitió un tramo → rehacer este bloque (--bloques N).")
+        return None
+    return _problemas_de_toma(" ".join(str(w.get("texto") or w.get("text") or "") for w in palabras), texto)
 
 
 def main() -> None:
@@ -396,8 +446,8 @@ def main() -> None:
     ap.add_argument("carpeta", type=Path, nargs="?", help="Carpeta del episodio (con guion-off.txt)")
     ap.add_argument("--listar-voces", action="store_true", help="Muestra voces recomendadas de Gemini TTS")
     ap.add_argument("--voz", default=VOZ_DEFECTO, help=f"Nombre de voz Gemini TTS (default: {VOZ_DEFECTO})")
-    ap.add_argument("--formato", choices=sorted(ESTILOS_FORMATO), default="comedia",
-                    help="Dirección base según formato: comedia (Shorts caóticos), explicador (largos/consultor), noticia")
+    ap.add_argument("--formato", choices=sorted(ESTILOS_FORMATO), default="explicador",
+                    help="Dirección base según formato/estilo (cartoon, comedia, documental, explicador, noticia, tutorial, anuncio)")
     ap.add_argument("--estilo", default=None, help="Dirección actoral base (pisa la del --formato)")
     ap.add_argument("--escena", default=None, help="Contexto de la escena (pisa el del --formato)")
     ap.add_argument("--plano", action="store_true", help="Modo legado: manda solo texto, sin dirección actoral")
@@ -405,7 +455,8 @@ def main() -> None:
                     help="Toma de prueba: genera solo los bloques de --bloques en audio/pruebas/<nombre>-NN.wav (no toca tiempos.json)")
     ap.add_argument("--bloques", type=str, default=None, help="Bloques a generar, ej. 2 o 1,3 (por defecto todos)")
     ap.add_argument("--guion", type=Path, default=None, help="Archivo de guion alternativo (default: guion-off.txt)")
-    ap.add_argument("--verificar", action="store_true", help="Transcribe cada toma y avisa si leyó acotaciones")
+    ap.add_argument("--verificar", action="store_true",
+                    help=f"Transcribe cada toma y la rehace sola (hasta {TOMAS_MAX}) si leyó instrucciones, repitió o se comió frases")
     ap.add_argument("--modelo", default=MODELO_DEFECTO, help=f"Modelo TTS (default: {MODELO_DEFECTO})")
     ap.add_argument("--velocidad", type=float, default=1.00, help="Velocidad base si no usás --ajustar-a (default: 1.00 natural)")
     ap.add_argument("--pausa-max", type=float, default=0.55, help="Pausa máxima permitida en segundos (default: 0.55 para conservar aire narrativo)")
@@ -468,6 +519,7 @@ def main() -> None:
     prefijo = args.prueba or "off"
 
     tiempos = []
+    con_problemas: list[int] = []
     total_dur = 0.0
     for pos, (texto, objetivo_bloque) in enumerate(zip(bloques, objetivos), start=1):
         idx = numeros[pos - 1]  # con --bloques 3 escribe off-03.wav, no off-01.wav
@@ -475,12 +527,23 @@ def main() -> None:
         wav = carpeta_audio / f"{prefijo}-{idx:02d}.wav"
         direccion = direcciones[pos - 1]
         estilo_bloque = estilo_base + (f"\nEn este bloque en particular: {direccion}" if direccion else "")
-        if not args.solo_medir or not raw_wav.is_file():
-            pcm = _llamar_gemini_tts(texto, args.voz, estilo_bloque, args.modelo, escena_base, actuado=not args.plano)
-            _guardar_pcm_como_wav(pcm, raw_wav)
-        dur, factor = _limpiar_y_ajustar(raw_wav, wav, args.velocidad, args.pausa_max, objetivo_bloque)
-        if args.verificar:
-            _verificar_sin_acotaciones(wav, texto)
+        if args.solo_medir and not raw_wav.is_file():
+            sys.exit(f"Falta {raw_wav.name}. Medición cancelada sin llamar a la API.")
+        genera = not args.solo_medir
+        for toma in range(1, TOMAS_MAX + 1):
+            if genera:
+                pcm = _llamar_gemini_tts(texto, args.voz, estilo_bloque, args.modelo, escena_base, actuado=not args.plano)
+                _guardar_pcm_como_wav(pcm, raw_wav)
+            dur, factor = _limpiar_y_ajustar(raw_wav, wav, args.velocidad, args.pausa_max, objetivo_bloque)
+            problemas = _verificar_toma(wav, texto) if args.verificar else None
+            if problemas == []:
+                print(f"  ✓ Bloque {idx:02d}: limpio en la toma {toma}.")
+            if not problemas:
+                break
+            print(f"  ⚠️  Bloque {idx:02d}, toma {toma}: {'; '.join(problemas)}.")
+            if not genera or toma == TOMAS_MAX:
+                con_problemas.append(idx)
+                break
         total_dur += dur
         pal = _contar_palabras_habladas(texto)
         dif = round(dur - objetivo_bloque, 2) if objetivo_bloque else None
@@ -511,6 +574,9 @@ def main() -> None:
         "duracion_total_off_s": round(total_dur, 2),
         "bloques": tiempos,
     }
+    if con_problemas:
+        lista = ",".join(map(str, con_problemas))
+        print(f"\n⚠️  Quedaron con problemas los bloques {lista}: rehacer con --bloques {lista} antes de montar.")
     if args.prueba:
         print(f"\nToma de prueba lista en {carpeta_audio} (tiempos.json del episodio sin tocar).")
         return

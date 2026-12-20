@@ -68,7 +68,10 @@ def _leer_bloques_guion(carpeta: Path) -> list[str]:
     crudo = guion.read_text(encoding="utf-8")
     bloques = []
     for parte in crudo.split("\n---"):
-        lineas = [l.strip() for l in parte.strip().splitlines() if l.strip() and not l.strip().startswith("#")]
+        lineas = [
+            l.strip() for l in parte.strip().splitlines()
+            if l.strip() and not l.strip().startswith("#") and not l.strip().startswith("@")
+        ]
         texto = re.sub(r"\[[^\]]+\]|<[^>]+>", " ", " ".join(lineas))
         texto = re.sub(r"\s+", " ", texto).strip()
         if texto:

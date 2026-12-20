@@ -7,6 +7,11 @@ marca.json
 # Material pesado: los videos y sus fuentes no viven en el repo
 videos/*
 !videos/LEEME.md
+!videos/ejemplo-demo/
+videos/ejemplo-demo/*
+!videos/ejemplo-demo/plan-montaje.json
+!videos/ejemplo-demo/encargo.json
+!videos/ejemplo-demo/LEEME.md
 biblioteca/clips/
 biblioteca/composiciones/
 biblioteca/imagenes/

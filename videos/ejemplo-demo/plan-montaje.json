@@ -1,0 +1,60 @@
+{
+  "formato": "9x16",
+  "fps": 30,
+  "sfx_transiciones": false,
+  "estilo": {
+    "subtitulos": false
+  },
+  "musica": {
+    "archivo": "audio/demo-musica.wav",
+    "ducking": false,
+    "db": 10.0
+  },
+  "segmentos": [
+    {
+      "tipo": "grafica",
+      "dur": 10.8,
+      "escena": {
+        "tipo": "frases",
+        "tema": "marca",
+        "espera_max": 0.25,
+        "beats": [
+          {
+            "t": 0.0,
+            "etiqueta": "MOTOR DE VIDEOS CON IA",
+            "texto": "Sin *Premiere*. Sin *CapCut*.",
+            "fondo": "oscuro",
+            "entrada": "corte"
+          },
+          {
+            "t": 2.6,
+            "etiqueta": "TU AGENTE DIRIGE",
+            "texto": "Elige entre *7* estilos visuales",
+            "contador": {
+              "desde": 0,
+              "hasta": 7
+            },
+            "fondo": "claro",
+            "entrada": "empuje"
+          },
+          {
+            "t": 5.4,
+            "etiqueta": "CONTROL HUMANO",
+            "texto": "Apruebas antes de *gastar* y *publicar*",
+            "fondo": "oscuro",
+            "entrada": "zoom_a_traves"
+          },
+          {
+            "t": 8.0,
+            "etiqueta": "OPEN SOURCE · MIT",
+            "texto": "Tu motor está *listo*",
+            "sello": "LISTO",
+            "sello_t": 0.65,
+            "fondo": "oscuro",
+            "entrada": "desenfoque"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,8 +1,11 @@
 {
   "nombre": "Mi Canal",
   "acento": "#9B5CFF",
+  "estilo_defecto": "marca",
+  "formato_defecto": "9x16",
   "voz": {
     "gemini_voz": "Charon",
+    "gemini_modelo": "gemini-3.8-flash-tts",
     "gemini_estilo": "",
     "registro": "español neutro, de tú"
   },

@@ -1,114 +1,149 @@
 ---
 name: produccion-video
-description: Sistema de producción de videos con IA «guion primero», para cualquier marca. Usar SIEMPRE para pensar, guionar, storyboardear, generar, montar, revisar o publicar un video — largos 16:9 con capítulos, recortes y Shorts 9:16, noticias, explicadores, repositorios, productos propios o detrás de escena. Analiza el guion frase por frase para elegir la mejor imagen, clip, objeto, gráfica y transición según lo que se dice; voz actuada por bloque; biblioteca de todo lo generado; dos frenos de aprobación humana; y se mejora con cada video. La marca (nombre, colores, tipografías, voz, personajes, cuentas y reglas de tono) se lee de `marca.json`.
+description: Motor y método completo de producción audiovisual con IA («guion primero»), abierto y adaptable a cualquier marca. Usar SIEMPRE que la persona quiera crear, planificar, guionar, generar, montar, revisar o publicar un video (Reels/Shorts/TikTok 9:16, YouTube 16:9, cartoon, documental, infografía, collage editorial, tutorial o anuncio), o cuando pida levantar o configurar el motor de videos. Guía el arranque desde cero, pregunta qué tipo y estilo de video hacer, sincroniza voz y gráficas, exige aprobación humana antes de gastar y antes de publicar, y mejora con cada video.
 ---
 
-# Producción de video (guion primero)
+# Producción audiovisual con IA (guion primero)
 
-**Meta:** videos largos (y sus recortes verticales) con calidad profesional, hechos con IA y con una identidad fija:
-la de tu marca. Todo lo que es propio de la marca (nombre, color de acento, voz, registro del narrador,
-personajes, cuentas y reglas de tono) vive en **`marca.json`**, en la raíz del repo, y las herramientas lo leen a través de
-`herramientas/config.py`. Esta skill nunca fija esos valores: cuando dice «el color de acento» o «la voz», es el de
-`marca.json`.
+**Meta:** ayudar a cualquier persona (sepa programar o no) a producir videos cortos (`9:16`) o largos (`16:9`) con calidad editorial usando este motor de línea de comandos y el método paso a paso.
 
-En esta skill, «el dueño» es la persona que aprueba y publica (tú, o quien te encargó el video), y `<ep>` es la
-carpeta del episodio (por ejemplo `videos/<AAAA-MM-DD-tema>/`).
+Todo lo propio de la marca (nombre, color de acento, estilo por defecto, voz, registro del narrador, personajes, cuentas y reglas de tono) vive en **`marca.json`** en la raíz del repo, y las herramientas lo leen desde `herramientas/config.py`. Nunca fijes esos valores dentro del código ni inventes datos de marca.
 
-## Paso 0 — Antes de tocar nada (siempre)
+En esta skill, «el dueño» es la persona que te pide el video, aprueba y publica, y `<ep>` es la carpeta del episodio (por ejemplo `videos/2026-12-20-mi-video/`).
 
-1. Leer **`APRENDIZAJES.md`** de esta skill (las lecciones generales y las tuyas). Es obligatorio y manda sobre
-   todo lo demás.
-2. Leer `marca.json` (identidad, voz, personajes, reglas de tono) y, si llevas uno, tu archivo de estado del
-   proyecto (qué está en curso, saldo de créditos del generador) y el registro de los últimos videos hechos.
-3. Abrir solo el módulo que toca en cada paso (abajo). No cargar todo junto.
+---
+
+## Paso 0 — Arranque guiado y entrevista (SIEMPRE antes de escribir una línea)
+
+No saltes directo al guion ni asumas que la persona ya configuró el entorno. Sigue estos cuatro pasos cortos en orden:
+
+### 0.1 Comprobar el entorno (1 comando, sin exponer claves)
+
+```bash
+python3 herramientas/iniciar.py
+```
+
+- Si falta **Python 3.10+, Node 20+ o `ffmpeg`**, dale a la persona el comando exacto de instalación para su sistema (lo imprime el propio script) y espera a que lo instale antes de seguir.
+- Nunca leas ni muestres el contenido de `.env` ni imprimas claves de API.
+
+### 0.2 Si es la primera vez (no existe `marca.json`)
+
+No le pidas a la persona que edite JSON a mano. Hazle **5 preguntas cortas** en un solo mensaje:
+1. ¿Cómo se llama tu canal, proyecto o marca?
+2. ¿Qué color principal te identifica (hex o nombre de color para elegir juntos)?
+3. ¿En qué idioma, acento y trato habla tu narrador? (ej. *español neutro de tú*, *rioplatense con vos*, *español de España*, *inglés*).
+4. ¿Tienes personajes propios o vas a usar solo gráficas, capturas o tu cámara?
+5. ¿Qué llamada a la acción sueles usar al cierre? (ej. *suscribirse*, *visitar tu web*, *comentar una palabra*).
+
+Con sus respuestas, crea `marca.json` y `.env` usando el asistente:
+
+```bash
+python3 herramientas/iniciar.py --configurar \
+  --nombre "Nombre" --acento "#9B5CFF" --estilo marca --formato 9x16 \
+  --voz Charon --registro "español neutro, de tú" --cta "Suscríbete para más"
+```
+
+Si la persona todavía nunca probó el motor en su compu, ofrécele correr la **demo a `$0` sin API keys** (`python3 herramientas/iniciar.py --demo`) para ver un MP4 terminado en menos de un minuto.
+
+### 0.3 Entrevista del video (obligatoria antes de guionar cada pieza)
+
+Pregunta de forma clara y en un solo mensaje lo que falte definir para **este video**:
+
+1. **Tema y objetivo:** ¿de qué trata el video, para quién es y qué quieres que pase al final? (Si hay un enlace, repo o referencia, pídelo).
+2. **Formato:**
+   - **`9x16` Vertical** (Instagram Reels, TikTok, YouTube Shorts).
+   - **`16x9` Horizontal** (YouTube largo con capítulos + opción de recortes verticales).
+3. **Estilo visual** *(muestra estas opciones claras para que elija uno)*:
+   - **`cartoon` · Cartoon / Animación actuada:** personajes con humor, ritmo rápido y sombreado limpio.
+   - **`documental` · Documental con archivo:** tono cinematográfico, fechas, historia real y planos de archivo (funciona a `$0` con dominio público).
+   - **`infografia` · Infografía / Explicador:** contadores, diagramas y analogías para explicar ideas complejas.
+   - **`collage` · Collage editorial:** contraste claro/oscuro, opinión fuerte, «promesa vs. realidad».
+   - **`tutorial` · Tutorial de pantallas:** paso a paso con capturas reales, código y ventanas animadas (`$0`).
+   - **`respuesta` · Respuesta rápida (30 s):** veredicto directo, tipografía gigante y ritmo alto (`$0`).
+   - **`marca` · Estilo propio de tu marca:** usa el color de acento de tu `marca.json` con estética editorial limpia.
+4. **Voz:**
+   - **Voz IA actuada (Gemini TTS):** requiere `GEMINI_API_KEY` en `.env` (puedes mostrar voces con `python3 herramientas/voz_gemini.py --listar-voces`).
+   - **Voz o cámara real de la persona:** se usa su audio original sin clonar ni distorsionar.
+   - **Sin voz (`$0`):** solo tipografía cinética + música/efectos.
+5. **Presupuesto visual:**
+   - **`$0`:** solo gráficas del motor (`frases`, contadores, diagramas, código), capturas reales, archivo libre o cámara.
+   - **Con generador de imágenes/clips IA:** el servicio que ya pague la persona (Flow, Veo, Kling, Runway, Midjourney, etc.), acordando un **tope máximo** antes de empezar.
+
+### 0.4 Crear la carpeta del episodio y leer aprendizajes
+
+1. Crea la carpeta ordenada con las decisiones guardadas en `encargo.json`:
+   ```bash
+   python3 herramientas/iniciar.py --nuevo "<tema-corto>" \
+     --formato <9x16|16x9> --estilo <estilo> \
+     --objetivo "<objetivo>" --presupuesto "<presupuesto>"
+   ```
+2. Lee **`.claude/skills/produccion-video/APRENDIZAJES.md`** (las lecciones generales y las propias de la marca). Es obligatorio y manda sobre el resto.
+3. Abre solo el módulo de `.claude/skills/produccion-video/referencias/` que toque en cada etapa. No cargues todo junto.
+
+---
 
 ## El orden no se negocia
 
 ```
-1 GUION ─► 2 VOZ (prueba) ─► 3 STORYBOARD ─► [FRENO 1: OK del dueño] ─► 4 GENERAR ─► 5 VOZ final
-        ─► 6 MONTAJE ─► 7 REVISIÓN de director ─► [FRENO 2: OK del dueño] ─► 8 PUBLICAR ─► 9 APRENDER
+0 ARRANQUE ─► 1 GUION ─► 2 VOZ (prueba) ─► 3 STORYBOARD ─► [FRENO 1: OK del dueño]
+          ─► 4 GENERAR ─► 5 VOZ final ─► 6 MONTAJE ─► 7 REVISIÓN ─► [FRENO 2: OK del dueño]
+          ─► 8 PUBLICAR ─► 9 APRENDER
 ```
 
-- **Nada visual se elige antes del guion.** Ni archivo, ni biblioteca, ni imágenes. El guion se escribe pensando
-  qué se va a ver, pero las fuentes se deciden en el storyboard, frase por frase.
-- **La biblioteca se consulta en el storyboard para no repetir ni gastar de más, pero no manda:** si la frase pide
-  algo propio, se genera.
-- **Un solo sistema visual por video** (elegido de `04-estilos.md`). La variedad es *entre* videos, no adentro.
+- **Nada visual se genera antes del guion y del storyboard aprobado.**
+- **Biblioteca primero:** antes de generar un clip o imagen nueva, busca con `python3 herramientas/biblioteca.py buscar --texto "<qué buscas>"`. Si la frase pide algo propio, se genera y luego se cataloga.
+- **Un solo sistema visual por video** (el elegido en el Paso 0.3, detallado en `04-estilos.md`). La variedad está *entre* videos y en los encuadres dentro del mismo sistema.
 
-| Paso | Módulo | Qué sale |
+| Paso | Módulo (`.claude/skills/produccion-video/`) | Qué sale |
 |---|---|---|
-| 1 Guion | `referencias/01-guion.md` | `guion.md` (con capítulos y recortes si es largo) + `guion-off.txt` con dirección `@` por bloque |
-| 2 y 5 Voz | `referencias/02-voz.md` | toma de prueba de 20–30 s → voz final por bloques, verificada |
-| 3 Storyboard | `referencias/03-storyboard.md` + `plantillas/storyboard.md` | `storyboard.md`: frase → qué se ve → fuente → transición → costo, con 3–4 imágenes de prueba |
-| — Estilos | `referencias/04-estilos.md` | el sistema visual del video y su vocabulario de transiciones |
-| 4 Generar | `referencias/05-generar.md` | clips, composiciones sin fondo, capturas, archivo; todo catalogado en `biblioteca/` |
-| 6 Montaje | `referencias/06-montaje.md` | `plan-montaje.json` → render 60 fps con escena `frases` y transiciones |
-| 7 Revisión | `referencias/07-revision.md` | hoja «frase ↔ cuadro», checklist de director, QA técnico |
-| 8 Publicar | `referencias/08-publicar.md` | YouTube / Instagram / TikTok con el «sí» exacto del dueño |
-| 9 Aprender | `APRENDIZAJES.md` | lecciones nuevas y reglas que suben de nivel |
+| 1 Guion | `referencias/01-guion.md` | `guion.md` (con capítulos/recortes si es largo) + `guion-off.txt` con líneas `@` |
+| 2 y 5 Voz | `referencias/02-voz.md` | toma de prueba de 20–30 s → voz final verificada + pausas naturales |
+| 3 Storyboard | `referencias/03-storyboard.md` + `plantillas/storyboard.md` | `storyboard.md`: frase → visual → fuente → transición → costo + tabla reutilizado/nuevo |
+| — Estilos | `referencias/04-estilos.md` | paleta, ritmo y vocabulario visual de los 7 sistemas |
+| 4 Generar | `referencias/05-generar.md` | clips, composiciones transparentes, capturas o archivo; todo catalogado en `biblioteca/` |
+| 6 Montaje | `referencias/06-montaje.md` | `plan-montaje.json` → render con HyperFrames (`frases`, escenas y transiciones) + mezcla limpia |
+| 7 Revisión | `referencias/07-revision.md` | hoja «frase ↔ cuadro» (`revisar.py`), checklist de director y QA técnico (`hoja.py qa`) |
+| 8 Publicar | `referencias/08-publicar.md` | YouTube / Instagram / TikTok (solo con «sí» explícito por pieza y red) |
+| 9 Aprender | `APRENDIZAJES.md` | lecciones nuevas y reglas que mejoran los próximos videos |
 
-## Frenos y gasto
+---
 
-- **Freno 1:** guion + storyboard completo (con imágenes de prueba y costo). Sin este OK no se gasta un crédito.
-- **Freno 2:** video terminado. Sin este OK no se publica nada.
-- **Pon un tope de gasto por video** antes de empezar y escríbelo en el storyboard. Con el freno 1 aprobado, el
-  agente puede gastar en tu generador de clips hasta ese tope sin volver a preguntar, rehaciendo clips fallados
-  dentro del tope. Pasado el tope, se pregunta. Como ejemplo de orden de magnitud: con un generador que cobra
-  3 créditos por segundo de clip (5 s = 15, 8 s = 24, 10 s = 30), un tope razonable es 90 créditos para un Short
-  y 300 para un largo. Ajusta las cifras a tu generador y a tu plan.
-- **Presupuesta con el número que muestra el generador antes de enviar**, no con la cuenta hecha a mano: los
-  precios cambian y no siempre son lineales.
-- **Suscripción antes que API:** si tu plan del generador incluye imágenes sin costo por unidad, genera ahí. La
-  API de imágenes (`generar_imagen_nb3.py`) cobra por imagen: solo como respaldo y con un «sí» para ese uso.
-- El generador de clips e imágenes lo puede manejar el agente en tu navegador (si tu agente tiene una extensión o
-  un MCP de navegador) o tú a mano con los prompts de `prompts.md` (ver `05-generar.md`).
+## Frenos humanos y control de gasto
 
-## Reglas duras (se repiten en todos los módulos)
+- **Freno 1 (antes de gastar):** entregar guion + toma de prueba de voz (si lleva voz IA) + storyboard completo con costo estimado. **Sin el «sí» del dueño no se gasta un solo crédito ni se llama a APIs pagas.**
+- **Freno 2 (antes de publicar):** entregar el MP4 final ya revisado + la hoja `render/revision/index.html`. **Sin el «sí» del dueño no se sube ni programa nada.**
+- **Tope explícito:** el presupuesto acordado en `encargo.json` no se supera nunca sin volver a preguntar. Presupuesta siempre con el precio real que muestre el generador antes de enviar.
+- **Suscripción antes que API:** si el plan del usuario incluye imágenes o clips sin cargo por unidad, úsalo primero. `generar_imagen_nb3.py` cobra por imagen y es solo respaldo con «sí» explícito.
 
-- Nada se publica, programa ni gasta fuera de lo aprobado. Los videos se suben en privado salvo «sí» para público.
-- Un «sí» vale para una pieza exacta: no se reutiliza para otra pieza ni para otra red.
-- Una marca por conversación: no mezclar piezas de marcas distintas.
-- Nunca personas reales, políticos ni proyectos de terceros sin crédito. En repositorios de código abierto:
-  crédito al autor en voz y en pantalla.
-- Las reglas de tono de `marca.json` (qué se dice, qué nunca se dice, registro y acento del narrador) se cumplen
-  en guion, voz, textos en pantalla y publicación.
-- No se borra nada: lo que se retira va a `_archivo/`.
-- Procesos pesados con límite de núcleos (`--workers 4`).
+---
+
+## Reglas duras (valen en todos los pasos)
+
+- Nada se publica, programa ni gasta fuera de lo aprobado. Un «sí» vale solo para esa pieza y ese destino.
+- Una marca por conversación: no mezclar identidades ni cuentas.
+- Nunca personas reales sin permiso ni proyectos open source sin crédito visible y nombrado al autor.
+- Cumplir siempre el tono y las prohibiciones de `marca.json`.
+- No borrar material: lo retirado va a `_archivo/` dentro del episodio.
+- Cuidar la computadora del usuario: renderizar con `--workers 2` por defecto y un solo render pesado a la vez.
+
+---
 
 ## Mejora continua (obligatoria al cerrar cada video)
 
-Al terminar (publicado o descartado):
-1. Anotar en `APRENDIZAJES.md` → «Tus aprendizajes» lo que dijo el dueño (con sus palabras), qué falló, qué
-   funcionó y qué regla cambia. Mantener esa sección corta: cuando pasen 3–5 videos, mover los registros más
-   viejos a `APRENDIZAJES-archivo.md` (sin borrar nada).
-2. **Si una lección aparece 2 veces, se convierte en regla** en el módulo que corresponde y se marca «→ regla» en
-   el registro.
-3. Si un estilo, transición, prompt o voz salió muy bien: catalogarlo en `biblioteca/` (tipo `prompt`, `voz`,
-   `escena` o `referencia`) para que el próximo video lo encuentre.
-4. Si llegan referencias nuevas: analizarlas cuadro a cuadro (ver `04-estilos.md` → «Cómo analizar una
-   referencia») y sumar el estilo al catálogo.
+Al terminar un video (publicado o descartado):
+1. Anotar en `.claude/skills/produccion-video/APRENDIZAJES.md` → «Tus aprendizajes» lo que dijo el dueño, qué falló, qué funcionó y qué regla cambia.
+2. Si una lección se repite 2 veces, subirla a regla en el módulo correspondiente.
+3. Catalogar en `biblioteca/` todo lo reutilizable (clips genéricos, prompts ganadores, escenas a medida o referencias).
 
-## Herramientas
+---
 
-Todas con `python3 herramientas/<archivo>` desde la raíz del repo. Cada una explica sus opciones con `--help`.
+## Mapa rápido de herramientas (`python3 herramientas/<nombre>.py --help`)
 
-- **Configuración:** `config.py` (lee `marca.json`; lo usan las demás herramientas).
-- **Voz:** `voz_gemini.py` (voz actuada por bloques) · `aire_voz.py` (pausas entre bloques) · `transcribir.py`
-  (`audio/palabras.json`, tiempos palabra por palabra).
-- **Imágenes por API (respaldo con «sí»):** `generar_imagen_nb3.py` (transparencia, capas, SVG, ampliar).
-- **Biblioteca:** `biblioteca.py` (catálogo de todo lo generado: `agregar`, `buscar`, `listar`, `usar`).
-- **Montaje:** `compaginar.py` + `estilo_v3.py` + `escena_frases.py` (montaje 60 fps) · `escena_medida.py`
-  (escenas a medida renderizadas a clip) · `medir_clips.py` (mide los clips descargados y puede precargar un plan).
-- **Audio final:** `mezcla_pro.py` (mezcla a -14 LUFS) · `generar_sfx_base.py` (pack opcional de efectos
-  sintetizados, libres de derechos).
-- **Revisión:** `revisar.py` (hoja «frase ↔ cuadro») · `hoja.py` (hoja de contactos y QA técnico).
-- **Todo junto:** `producir.py` (transcribir → compaginar → mezclar → QA en un solo comando).
-- **Publicación:** `subir_youtube.py`, `subir_instagram.py`, `subir_buffer.py`.
-
-**Marca, claves y cuentas:** `marca.json` se crea copiando `marca.ejemplo.json`, y `.env` copiando
-`.env.ejemplo` (ahí están los nombres de las variables que espera cada herramienta). Las claves de API van en
-variables de entorno o en ese `.env`, que no se sube al repositorio. Nunca se escriben en `marca.json`, en el
-guion, en `subida.md` ni en un mensaje.
-
-Skills de apoyo, si las tienes instaladas: HyperFrames (composición, animación, fotogramas clave), Three.js y GSAP
-para las escenas a medida.
+- **Arranque:** `iniciar.py` (diagnóstico, configuración de `marca.json`, `--listar-estilos`, `--nuevo`, `--demo`).
+- **Configuración:** `config.py` (lee `marca.json` y `.env`).
+- **Voz:** `voz_gemini.py` (voz actuada por bloques + `--verificar` con reintento automático) · `aire_voz.py` (pausas naturales entre bloques) · `transcribir.py` (tiempos palabra por palabra en `audio/palabras.json`).
+- **Imágenes por API (respaldo con «sí»):** `generar_imagen_nb3.py`.
+- **Biblioteca:** `biblioteca.py` (`agregar`, `buscar`, `listar`, `usar`).
+- **Montaje y sonido:** `compaginar.py` + `estilo_v3.py` + `escena_frases.py` · `escena_medida.py` (escenas HTML/Three.js a medida) · `medir_clips.py` · `mezcla_pro.py` (voz natural ~`-16 LUFS`, ducking y SFX) · `generar_sfx_base.py` (8 SFX libres de derechos).
+- **Revisión y todo junto:** `revisar.py` (hoja «frase ↔ cuadro») · `hoja.py` (hojas de contactos y `qa`) · `producir.py` (transcribir → compaginar → mezclar → QA en un comando).
+- **Publicación (opcional):** `subir_youtube.py`, `subir_instagram.py`, `subir_buffer.py` (sin `--confirmar` solo simulan).

@@ -2,7 +2,7 @@
 literal animado + transiciones entre beats (corte, desenfoque, zoom_a_traves, empuje, glitch, sello).
 
 Se engancha en `estilo_v3.py` (HTML, CSS y JS) y en `compaginar.py` (tiempos desde `audio/palabras.json`).
-Temas: marca, collage, infografia, tutorial, respuesta (ver skill produccion-video → 04-estilos.md).
+Temas: marca, cartoon, documental, collage, infografia, tutorial, respuesta (ver skill produccion-video → 04-estilos.md).
 
 Ejemplo de escena en `plan-montaje.json`:
 {
@@ -24,11 +24,35 @@ import html
 import re
 import unicodedata
 
+import config
+
+_ACENTO_MARCA = config.ACENTO
+
 TEMAS = {
     # tema: {fondo: (bg, texto, acento, fuente_normal, fuente_enfasis)}
     "marca": {
-        "oscuro": ("radial-gradient(120% 90% at 50% 40%, #1a0f38 0%, #05060c 62%)", "#f4f2ff", "#a970ff", "sans", "sans"),
-        "claro": ("radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #ece8f6 70%)", "#0d0b14", "#7b3cff", "sans", "sans"),
+        "oscuro": (
+            f"radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, {_ACENTO_MARCA} 26%, #090a12) 0%, #05060c 64%)",
+            "#f4f2ff",
+            _ACENTO_MARCA,
+            "sans",
+            "sans",
+        ),
+        "claro": (
+            f"radial-gradient(120% 90% at 50% 40%, #ffffff 0%, color-mix(in srgb, {_ACENTO_MARCA} 10%, #f1f0f5) 72%)",
+            "#0d0b14",
+            _ACENTO_MARCA,
+            "sans",
+            "sans",
+        ),
+    },
+    "cartoon": {
+        "claro": ("radial-gradient(100% 80% at 50% 40%, #fffdf4 0%, #ffefc7 78%)", "#14162b", "#ff4d3d", "sans", "cond"),
+        "oscuro": ("radial-gradient(100% 80% at 50% 40%, #242952 0%, #111328 74%)", "#fffdf4", "#ffd43b", "sans", "cond"),
+    },
+    "documental": {
+        "oscuro": ("radial-gradient(95% 75% at 50% 45%, #23201b 0%, #0d0c0a 75%)", "#f3eee2", "#d9a441", "serif", "sans"),
+        "claro": ("radial-gradient(95% 75% at 50% 45%, #f7f2e6 0%, #e6ddcb 78%)", "#1b1814", "#9e5c1f", "serif", "sans"),
     },
     "collage": {
         "claro": ("#f3eee5", "#141414", "#e1192d", "sans", "sans"),
@@ -47,7 +71,15 @@ TEMAS = {
         "claro": ("radial-gradient(90% 70% at 50% 35%, #2a0c12 0%, #12060a 70%)", "#fff0f2", "#ff3b4e", "cond", "cond"),
     },
 }
-FONDO_DEFECTO = {"marca": "oscuro", "collage": "claro", "infografia": "claro", "tutorial": "claro", "respuesta": "oscuro"}
+FONDO_DEFECTO = {
+    "marca": "oscuro",
+    "cartoon": "claro",
+    "documental": "oscuro",
+    "collage": "claro",
+    "infografia": "claro",
+    "tutorial": "claro",
+    "respuesta": "oscuro",
+}
 
 
 def _norm(t: str) -> str:
@@ -175,6 +207,8 @@ def render_html(esc: dict, fmt: str) -> str:
             clases += " fr-placa"
         if b.get("sello") and not tiene_obj:
             clases += " fr-con-sello"  # el texto sube y el sello baja para no pisarse
+        if b.get("contador") and not tiene_obj:
+            clases += " fr-con-contador"  # reserva zona propia al contador grande
         estilo = f"--fr-bg:{bg};--fr-tx:{txt};--fr-ac:{acento};"
         palabras = []
         for k, (w, enf) in enumerate(_palabras_texto(b.get("texto") or "")):
@@ -182,7 +216,7 @@ def render_html(esc: dict, fmt: str) -> str:
             palabras.append(f'<span class="fr-w fr-f-{fam}{" fr-enf" if enf else ""}" data-k="{k}">{html.escape(w)}</span>')
         etiqueta = html.escape(str(b.get("etiqueta") or ""))
         partes.append(f'        <div class="{clases}" data-i="{i}" style="{estilo}">')
-        partes.append('          <div class="fr-bg"></div>')
+        partes.append('          <div class="fr-bg" data-layout-ignore></div>')
         if etiqueta:
             partes.append(f'          <div class="fr-etiqueta">{etiqueta}</div>')
         if tiene_obj:
@@ -206,13 +240,13 @@ def render_html(esc: dict, fmt: str) -> str:
 
 def css(fmt: str) -> str:
     vert = fmt != "16x9"
-    tx = 96 if vert else 128
-    tx_solo = 132 if vert else 176
+    tx = 88 if vert else 128
+    tx_solo = 104 if vert else 176
     base = f"""
       /* ===== Escena frases (v6) ===== */
       .esc-frases {{ overflow: hidden; }}
       .esc-frases .fr-beat {{ position: absolute; inset: 0; display: none; will-change: transform, opacity, filter; }}
-      .esc-frases .fr-bg {{ position: absolute; inset: -4%; background: var(--fr-bg); }}
+      .esc-frases .fr-bg {{ position: absolute; inset: -4%; z-index: 0; background: var(--fr-bg); }}
       .tema-infografia .fr-claro .fr-bg::after {{ content: ""; position: absolute; inset: 0;
         background-image: linear-gradient(rgba(0,0,0,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.055) 1px, transparent 1px);
         background-size: 54px 54px; }}
@@ -220,8 +254,14 @@ def css(fmt: str) -> str:
         background: radial-gradient(80% 60% at 50% 50%, rgba(255,255,255,.55), rgba(0,0,0,0) 70%); }}
       .tema-respuesta .fr-bg::after {{ content: ""; position: absolute; inset: 0;
         background-image: linear-gradient(rgba(61,255,138,.05) 1px, transparent 1px); background-size: 100% 6px; }}
-      .esc-frases .fr-txt {{ position: absolute; color: var(--fr-tx); font-family: "Jakarta", sans-serif;
-        font-weight: 800; font-size: {tx}px; line-height: 1.04; letter-spacing: -0.035em; text-align: center;
+      .tema-documental .fr-bg::after {{ content: ""; position: absolute; inset: 0;
+        background: radial-gradient(85% 75% at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,.46) 100%); }}
+      .tema-cartoon .fr-claro .fr-bg::after {{ content: ""; position: absolute; inset: 0;
+        background-image: radial-gradient(rgba(20,22,43,.075) 2px, transparent 2px); background-size: 28px 28px; }}
+      .tema-cartoon .fr-w {{ text-shadow: 0 5px 0 rgba(20,22,43,.16); }}
+      .tema-cartoon .fr-oscuro .fr-w {{ text-shadow: 0 6px 0 rgba(0,0,0,.45); }}
+      .esc-frases .fr-txt {{ position: absolute; z-index: 2; color: var(--fr-tx); font-family: "Jakarta", sans-serif;
+        font-weight: 800; font-size: {tx}px; line-height: 1.06; letter-spacing: -0.035em; text-align: center;
         display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 0.26em; }}
       .esc-frases .fr-solo-txt .fr-txt {{ font-size: {tx_solo}px; }}
       .esc-frases .fr-w {{ display: inline-block; opacity: 0; will-change: transform, opacity, filter; }}
@@ -234,28 +274,30 @@ def css(fmt: str) -> str:
       .esc-frases .fr-obj {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: transform, opacity;
         filter: drop-shadow(0 34px 38px rgba(0,0,0,.28)); }}
       .esc-frases .fr-oscuro .fr-obj {{ filter: drop-shadow(0 0 46px color-mix(in srgb, var(--fr-ac) 35%, transparent)) drop-shadow(0 30px 40px rgba(0,0,0,.6)); }}
-      .esc-frases .fr-etiqueta {{ position: absolute; left: 50%; top: {7 if vert else 8}%; transform: translateX(-50%);
-        font-family: "JetMono", monospace; font-size: {30 if vert else 28}px; letter-spacing: .18em; text-transform: uppercase;
-        color: var(--fr-ac); padding: 10px 22px; border: 2px solid color-mix(in srgb, var(--fr-ac) 60%, transparent); border-radius: 999px; }}
-      .esc-frases .fr-contador {{ position: absolute; left: 0; right: 0; text-align: center; color: var(--fr-ac);
-        font-family: "Jakarta", sans-serif; font-weight: 800; font-size: {230 if vert else 220}px; letter-spacing: -0.05em;
-        top: {44 if vert else 22}%; }}
-      .esc-frases .fr-sello {{ position: absolute; left: 50%; top: {62 if vert else 58}%; opacity: 0;
-        font-family: "Jakarta", sans-serif; font-weight: 800; font-size: {120 if vert else 110}px; letter-spacing: .04em;
+      .esc-frases .fr-etiqueta {{ position: absolute; z-index: 2; left: 50%; top: {12 if vert else 8}%; transform: translateX(-50%);
+        font-family: "JetMono", monospace; font-size: {28 if vert else 28}px; letter-spacing: .16em; text-transform: uppercase;
+        white-space: nowrap; color: var(--fr-ac); padding: 10px 22px; border: 2px solid color-mix(in srgb, var(--fr-ac) 60%, transparent); border-radius: 999px; }}
+      .esc-frases .fr-contador {{ position: absolute; z-index: 2; left: 0; right: 0; text-align: center; color: var(--fr-ac);
+        font-family: "Jakarta", sans-serif; font-weight: 800; font-size: {220 if vert else 220}px; letter-spacing: -0.05em;
+        top: {52 if vert else 44}%; }}
+      .esc-frases .fr-sello {{ position: absolute; z-index: 3; left: 50%; top: {58 if vert else 58}%; opacity: 0;
+        font-family: "Jakarta", sans-serif; font-weight: 800; font-size: {112 if vert else 110}px; letter-spacing: .04em;
         color: var(--fr-ac); border: 12px solid var(--fr-ac); border-radius: 22px; padding: 4px 34px; text-transform: uppercase; }}
       .esc-frases .fr-obj-wrap .fr-sello {{ top: 50%; z-index: 3; background: color-mix(in srgb, var(--fr-bg, #fff) 55%, transparent); }}
       .esc-frases .fr-beat.fr-placa .fr-txt {{ z-index: 4; color: #fff; left: 50%; right: auto; width: max-content; max-width: 84%;
         height: auto; transform: translateX(-50%); padding: 18px 40px 24px; border-radius: 28px;
         background: rgba(12, 10, 22, .72); box-shadow: 0 18px 50px rgba(0,0,0,.35); font-size: {int(tx * 0.72)}px; }}
       .esc-frases .fr-placa .fr-enf {{ text-shadow: none; }}
-      .esc-frases .fr-beat.fr-con-sello .fr-txt {{ top: {16 if vert else 8}%; height: {34 if vert else 44}%; }}
-      .esc-frases .fr-beat.fr-con-sello .fr-sello {{ top: {64 if vert else 64}%; }}
+      .esc-frases .fr-beat.fr-con-sello .fr-txt {{ top: {20 if vert else 10}%; height: {28 if vert else 42}%; }}
+      .esc-frases .fr-beat.fr-con-sello .fr-sello {{ top: {58 if vert else 64}%; }}
+      .esc-frases .fr-beat.fr-con-contador .fr-txt {{ top: {20 if vert else 10}%; height: {26 if vert else 30}%; }}
+      .esc-frases .fr-beat.fr-con-contador .fr-contador {{ top: {50 if vert else 45}%; }}
 """
     extra = (f"""
-      .fr-vert .fr-txt {{ left: 7%; right: 7%; }}
-      .fr-vert .fr-txt-arriba .fr-txt {{ top: 13%; height: 24%; }}
-      .fr-vert .fr-txt-centro .fr-txt {{ top: 30%; height: 40%; }}
-      .fr-vert .fr-txt-abajo .fr-txt {{ top: 66%; height: 22%; }}
+      .fr-vert .fr-txt {{ left: 11%; right: 11%; }}
+      .fr-vert .fr-txt-arriba .fr-txt {{ top: 18%; height: 22%; }}
+      .fr-vert .fr-txt-centro .fr-txt {{ top: 28%; height: 36%; }}
+      .fr-vert .fr-txt-abajo .fr-txt {{ top: 64%; height: 20%; }}
       .fr-vert .fr-obj-wrap {{ left: 9%; right: 9%; top: 39%; height: 46%; }}
       .fr-vert .fr-obj-arriba .fr-obj-wrap {{ top: 12%; height: 46%; }}
       .fr-vert .fr-obj-centro .fr-obj-wrap {{ top: 27%; height: 46%; }}

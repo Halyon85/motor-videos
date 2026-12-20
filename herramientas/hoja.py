@@ -70,10 +70,8 @@ def hojas(mp4: Path) -> None:
 
 
 def sueltos(mp4: Path, umbral: float = 60, razon: float = 0.5) -> list[int] | None:
-    """Los fotogramas sueltos de un vídeo (su número, desde 0), o None si no hay numpy. Calibrado con las previas y los
-    másteres de los siete primeros vídeos: el parpadeo de todos-los-boletos da cinco seguidos en medio segundo; los
-    másteres buenos, de cero a cuatro aislados (golpes y sacudidas de diseño); el temblor de risa de opus-espacio, que la
-    primera versión daba por parpadeo, ninguno."""
+    """Los fotogramas sueltos de un vídeo (su número, desde 0), o None si no hay numpy. Detecta cuadros donde un
+    proceso del render no pintó una capa (parpadeo), ignorando sacudidas o temblores intencionales de diseño."""
     try:
         import numpy as np
     except ImportError:
@@ -97,9 +95,7 @@ def sueltos(mp4: Path, umbral: float = 60, razon: float = 0.5) -> list[int] | No
 
     junto, salto, lejos = contra(1), contra(2), contra(4)   # i con i+1 · i con i+2 · i con i+4
     # suelto: no se parece a sus vecinos, los vecinos sí se parecen entre sí, y también se parecen los de dos más allá
-    # (i-2 con i+2): alrededor, el movimiento es liso. Un temblor de diseño (`tiembla`: cada fotograma, el personaje en un
-    # sitio al azar) cumple lo primero por casualidad, pero no lo segundo: en opus-espacio daba de 0,8 a 1,6 veces la
-    # diferencia con los vecinos; los parpadeos de verdad y el fingido, de 0,33 a 0,65.
+    # (i-2 con i+2): alrededor, el movimiento es liso. Así se distinguen parpadeos reales de sacudidas de diseño.
     sosp = [i for i in range(2, n - 2)
             if min(junto[i - 1], junto[i]) > umbral and salto[i - 1] < razon * min(junto[i - 1], junto[i])
             and lejos[i - 2] < 0.7 * min(junto[i - 1], junto[i])]
@@ -128,8 +124,8 @@ def qa(mp4: Path) -> int:
     print(f"{mp4.name}: {s['ancho']}x{s['alto']} · {s['fps']} fps · {s['duracion']:.2f} s · {s['mb']} MB · audio {'sí' if s['audio'] else 'NO'}")
     if (s["ancho"], s["alto"]) not in ((1080, 1920), (1920, 1080)):
         fallos.append(f"resolución inesperada ({s['ancho']}x{s['alto']}; esperada 1080x1920 o 1920x1080)")
-    if abs(s["fps"] - 30) > 0.05 and abs(s["fps"] - 60) > 0.05:
-        fallos.append(f"fps fuera de norma ({s['fps']}; se espera 30 o 60)")
+    if min(abs(s["fps"] - valor) for valor in (24, 25, 30, 50, 60)) > 0.065:
+        fallos.append(f"fps fuera de norma ({s['fps']}; se espera 24, 25, 30, 50 o 60)")
     # el tope del vídeo (encargo.json, si existe): duración dinámica hasta 180 s para Shorts/Reels
     encargo = mp4.resolve().parent.parent / "encargo.json"
     tope = json.loads(encargo.read_text(encoding="utf-8")).get("duracion_max") if encargo.is_file() else None
@@ -137,9 +133,8 @@ def qa(mp4: Path) -> int:
         fallos.append(f"dura {s['duracion']:.2f} s y su tope es {float(tope):g} s")
     elif not 10 <= s["duracion"] <= 180:
         avisos.append(f"dura {s['duracion']:.1f} s (referencia dinámica: 10 a 180 s)")
-    # negro: el 99,5 % de los píxeles por debajo del 6 % de luz. Con el 98 % de siempre, un viaje por el espacio con sus
-    # estrellas (opus-espacio, 20-11-2026) salía como fotograma negro y costó un render de repuesto; uno que no se pintó
-    # sale negro entero y se sigue viendo
+    # negro: el 99,5 % de los píxeles por debajo del 6 % de luz (evita falsos positivos en escenas nocturnas con brillo
+    # sutil, pero atrapa cualquier cuadro que quedó negro por un fallo de render).
     r = _corre(["ffmpeg", "-hide_banner", "-nostats", "-i", mp4, "-vf", "blackdetect=d=0.08:pix_th=0.06:pic_th=0.995,freezedetect=n=-55dB:d=0.4",
                 "-an", "-f", "null", "-"])
     negros = re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", r.stderr)
@@ -172,8 +167,8 @@ def qa(mp4: Path) -> int:
             p = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)
             lufs, pico = (float(i[-1]) if i else -70), (float(p[-1]) if p else 0)
             print(f"  sonido: {lufs} LUFS, pico {pico} dBFS")
-            if abs(lufs + 14) > 1.0:
-                fallos.append(f"el sonido va a {lufs} LUFS y tiene que ir a -14")
+            if not -17.0 <= lufs <= -13.0:
+                fallos.append(f"el sonido va a {lufs} LUFS y tiene que quedar entre -17 y -13")
             if pico > -0.3:
                 avisos.append(f"pico de {pico} dBFS: muy cerca del tope")
     for a in avisos:

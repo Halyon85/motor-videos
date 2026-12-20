@@ -30,11 +30,16 @@ DEFECTOS: dict = {
     "voz": {
         # Voz de Gemini TTS: una prearmada (ej. "Charon", "Kore", "Puck") o el id de una voz propia.
         "gemini_voz": "Charon",
+        # Modelo de Gemini TTS (se puede cambiar también con la variable de entorno GEMINI_TTS_MODEL).
+        "gemini_modelo": "gemini-3.8-flash-tts",
         # Dirección de actuación por defecto. Vacío = usa la del motor.
         "gemini_estilo": "",
         # Registro y acento del narrador. Entra en la dirección de todas las tomas.
         "registro": "español neutro, de tú",
     },
+    # Estilo visual y formato sugeridos por defecto (el agente siempre pregunta antes de cada video).
+    "estilo_defecto": "marca",
+    "formato_defecto": "9x16",
     # Lo que sigue no lo usa el código: lo lee el agente para escribir guion, storyboard y textos de subida.
     "tono": {"reglas": [], "nunca": []},
     "llamada_a_la_accion": "",
@@ -104,8 +109,11 @@ MARCA = _cargar_marca()
 NOMBRE: str = str(MARCA["nombre"])
 ACENTO: str = str(MARCA["acento"])
 VOZ_GEMINI: str = str(MARCA["voz"].get("gemini_voz") or "")
+VOZ_MODELO: str = str(os.environ.get("GEMINI_TTS_MODEL") or MARCA["voz"].get("gemini_modelo") or "gemini-3.8-flash-tts")
 VOZ_ESTILO: str = str(MARCA["voz"].get("gemini_estilo") or "")
 VOZ_REGISTRO: str = str(MARCA["voz"].get("registro") or "español neutro")
+ESTILO_DEFECTO: str = str(MARCA.get("estilo_defecto") or "marca")
+FORMATO_DEFECTO: str = str(MARCA.get("formato_defecto") or "9x16")
 CORRECCIONES: list[tuple[str, str]] = [(str(a), str(b)) for a, b in MARCA["correcciones_transcripcion"]]
 
 INSTAGRAM_USUARIO: str = str(MARCA["cuentas"].get("instagram_usuario") or "")

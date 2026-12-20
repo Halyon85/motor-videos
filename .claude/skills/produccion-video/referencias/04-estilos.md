@@ -7,16 +7,16 @@ escena `frases` del montaje (`06-montaje.md`).
 
 ## Qué estilo para qué historia
 
-| Historia | Estilo recomendado |
-|---|---|
-| Explicar conceptos (qué es una API, cómo funciona un agente) | **Infografía** o **Marca** + momentos con personajes |
-| Opinión fuerte, «promesa vs. realidad», mitos | **Collage editorial** (contraste claro ↔ oscuro) |
-| Cómo hacer algo con una herramienta, paso a paso | **Tutorial de pantallas** |
-| Pregunta concreta con respuesta corta («¿esta herramienta puede…?») | **Respuesta en 30 s** |
-| Noticia del día | **Marca** o **Respuesta en 30 s** |
-| Historia de la tecnología, «hace 60 años…» | **Documental con archivo** |
-| Mini-historia caótica, humor | **Animación actuada** (los clips mandan, gráfica mínima) |
-| Producto propio | **Marca** con capturas reales y logo oficial |
+| Historia | Estilo recomendado | `tema` en el motor |
+|---|---|---|
+| Explicar conceptos (qué es una API, cómo funciona un agente) | **Infografía** o **Marca** + momentos con personajes | `infografia` / `marca` |
+| Opinión fuerte, «promesa vs. realidad», mitos | **Collage editorial** (contraste claro ↔ oscuro) | `collage` |
+| Cómo hacer algo con una herramienta, paso a paso | **Tutorial de pantallas** | `tutorial` |
+| Pregunta concreta con respuesta corta («¿esta herramienta puede…?») | **Respuesta en 30 s** | `respuesta` |
+| Noticia del día | **Marca** o **Respuesta en 30 s** | `marca` / `respuesta` |
+| Historia real, cronología, «hace 60 años…» | **Documental con archivo** | `documental` |
+| Mini-historia caótica, humor, personajes actuando | **Cartoon / Animación actuada** | `cartoon` |
+| Producto propio o marca personal | **Marca** con capturas reales y logo oficial | `marca` |
 
 ## Los sistemas
 
@@ -53,15 +53,11 @@ Elemento fijo: barra de progreso de 3 pasos (Preguntar → Analizar → Decidir)
 escribe solo, lista que se va marcando, sello «LISTO». Giro a rojo `#ff3b4e` para «la trampa». Transiciones:
 **`glitch`** RGB al entrar y salir, desenfoque de movimiento, `sello`. Cierre: palabra clave para comentar.
 
-### Documental con archivo
-Planos exactos de archivo de dominio público (por ejemplo la colección Prelinger de archive.org) con grano,
-viñeta y fecha en pantalla («1927»). Solo cuando el guion habla del pasado. Transición: `desenfoque` lento,
-títulos tipo máquina de escribir.
+### Documental con archivo (`tema: "documental"`)
+Paleta sobria carbón `#0d0c0a` / crema archivo `#f7f2e6` con dorado ámbar `#d9a441`, viñeta suave y tipografía serif editorial combinada con sans para fechas y datos. Planos exactos de archivo de dominio público (por ejemplo la colección Prelinger de archive.org) y fechas en pantalla («1927»). Solo cuando el guion habla del pasado o de una historia real. Transición: `desenfoque` lento o `corte` seco.
 
-### Animación actuada
-Los clips mandan: la historia la actúan tu personaje principal y los secundarios, en el estilo de dibujo que
-define su ficha (por ejemplo 2D plano con sombreado de celdas). Gráfica solo para el dato clave. Para
-mini-historias caóticas de 3 actos.
+### Cartoon / Animación actuada (`tema: "cartoon"`)
+Paleta vibrante crema cómic `#fffdf4` / tinta azul oscura `#111328` con rojo coral `#ff4d3d` o amarillo eléctrico `#ffd43b`, textura punteada sutil y tipografía con sombra dura estilo historieta. Los clips mandan: la historia la actúan tu personaje principal y los secundarios en el estilo de dibujo que define su ficha (por ejemplo 2D plano con sombreado de celdas). Gráfica solo para el dato clave o el remate. Para mini-historias, humor y explicadores dinámicos.
 
 ## Cómo analizar una referencia nueva (y sumarla aquí)
 

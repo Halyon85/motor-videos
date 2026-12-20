@@ -4,7 +4,7 @@ Lee `<carpeta>/plan-montaje.json` (v2) y `<carpeta>/audio/palabras.json` (opcion
 arma un proyecto HyperFrames limpio en `<carpeta>/edicion/` (1080×1920 para `9x16` o 1920×1080 para `16x9`),
 valida con `hyperframes check` y renderiza `<carpeta>/render/video-mudo.mp4` sin congelar fotogramas.
 
-La mezcla final de audio (voz con `compand`, música con sidechain ducking y SFX por palabra a -14 LUFS)
+La mezcla final de audio (voz limpia sin doble compresión, música con sidechain ducking y SFX por palabra, ~ -16 LUFS)
 corre aparte en `herramientas/mezcla_pro.py` para poder retocar sonido en 2 segundos sin re-renderizar video.
 
 Uso:
@@ -991,11 +991,11 @@ def _correr_render(edicion_dir: Path, salida_mp4: Path, fps: int, trabajadores: 
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Compagina clips de Flow con HyperFrames (transiciones, cámara, subtítulos y placas).")
+    ap = argparse.ArgumentParser(description="Compagina clips, imágenes y escenas con HyperFrames (transiciones, cámara, subtítulos y placas).")
     ap.add_argument("carpeta", type=Path, help="Carpeta del episodio (con plan-montaje.json)")
     ap.add_argument("--solo-armar", action="store_true", help="Solo genera <carpeta>/edicion/ + check (ideal para abrir en Studio)")
     ap.add_argument("--preview-audio", action="store_true", help="Incluye pistas de audio en la composición para escuchar en Studio")
-    ap.add_argument("--workers", type=int, default=4, help="Workers de render en local (default: 4 para cuidar la Mac)")
+    ap.add_argument("--workers", type=int, default=2, help="Workers de render en local (default: 2 para cuidar la memoria)")
     ap.add_argument("--todo", action="store_true", help="Renderiza video + corre mezcla_pro.py + hoja.py qa al final")
     args = ap.parse_args()
 
